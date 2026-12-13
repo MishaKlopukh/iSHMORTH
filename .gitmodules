@@ -1,0 +1,3 @@
+[submodule "shmorth"]
+	path = shmorth
+	url = https://github.com/MishaKlopukh/shmorth.git
