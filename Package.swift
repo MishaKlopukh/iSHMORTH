@@ -35,9 +35,36 @@ let package = Package(
         )
     ],
     targets: [
+        .target(
+            name: "CShmorth",
+            path: "shmorth/src",
+            exclude: [
+                "shmain.c",
+                "shmucc.c",
+                "shmodules",
+                "modules/system.c",
+                "modules/dl.c"
+            ],
+            publicHeadersPath: ".",
+            cSettings: [
+                .headerSearchPath(".")
+            ]
+        ),
+        .target(
+            name: "CShmorthBridge",
+            dependencies: ["CShmorth"],
+            path: "CShmorthBridge",
+            publicHeadersPath: "include"
+        ),
+        .target(
+            name: "Shmorth",
+            dependencies: ["CShmorth", "CShmorthBridge"],
+            path: "ShmorthKit"
+        ),
         .executableTarget(
             name: "AppModule",
-            path: "."
+            dependencies: ["Shmorth"],
+            path: "src"
         )
     ],
     swiftLanguageVersions: [.v6]
