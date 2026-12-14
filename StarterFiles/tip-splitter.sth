@@ -1,0 +1,46 @@
+\ tip-splitter.sth - Interactive Tip & Bill Splitter
+ALSO STRING ALSO FLOAT ALSO UI
+
+CREATE fmt-buf 128 ALLOT
+
+CLEAR
+S" Tip Splitter" TITLE
+S" Bill & Tip Calculator" HEADER DROP
+DIVIDER
+
+S" Bill amount (e.g. 84.50)" FIELD CONSTANT bill-field
+S" Tip %" 0 S>F 30 S>F 18 S>F SLIDER CONSTANT tip-slider
+S" Split between" 1 S>F 12 S>F 2 S>F SLIDER CONSTANT split-slider
+
+DIVIDER
+S" Tip: $0.00" TEXT CONSTANT tip-lbl
+S" Total: $0.00" TEXT CONSTANT total-lbl
+S" Per Person: $0.00" HEADER CONSTANT each-lbl
+
+: UPDATE-BILL ( -- )
+    bill-field GET-TEXT STRREAL 0= IF DROP 0 S>F THEN
+    DUP
+    tip-slider GET-VAL 100 S>F F/ F*
+    2DUP F+
+    split-slider GET-VAL 5 S>F 10 S>F F/ F+ F>S S>F
+    DUP 1 S>F F< IF DROP 1 S>F THEN
+    OVER SWAP F/
+    S" Per Person: $%.2f" fmt-buf FSTRFORM each-lbl SWAP SET-TEXT
+    S" Total: $%.2f"      fmt-buf FSTRFORM total-lbl SWAP SET-TEXT
+    S" Tip: $%.2f"        fmt-buf FSTRFORM tip-lbl SWAP SET-TEXT
+    DROP ;
+
+bill-field   S" UPDATE-BILL" FIELD-ACTION
+tip-slider   S" UPDATE-BILL" SLIDER-ACTION
+split-slider S" UPDATE-BILL" SLIDER-ACTION
+
+: CLEAR-BILL ( -- )
+    bill-field S" " SET-TEXT
+    UPDATE-BILL ;
+
+HSTACK
+    S" Calculate" S" UPDATE-BILL" BUTTON DROP
+    S" Clear"     S" CLEAR-BILL"  BUTTON DROP
+END
+
+SHOW

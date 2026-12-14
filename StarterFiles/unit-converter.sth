@@ -1,0 +1,58 @@
+\ unit-converter.sth - Live Unit Converter (Temp, Distance, Weight)
+ALSO STRING ALSO FLOAT ALSO UI
+
+CREATE conv-buf 128 ALLOT
+VARIABLE conv-mode 0 conv-mode !
+
+CLEAR
+S" Unit Converter" TITLE
+S" Quick Unit Converter" HEADER DROP
+DIVIDER
+
+S" Enter value (or use slider)" FIELD CONSTANT val-field
+S" Quick value" -50 S>F 200 S>F 25 S>F SLIDER CONSTANT val-slider
+
+S" Mode: °C -> °F" TEXT CONSTANT mode-lbl
+S" Result: --" HEADER CONSTANT res-lbl
+
+: CURRENT-VAL ( -- r )
+    val-field GET-TEXT STRREAL IF
+        \ use field value
+    ELSE
+        DROP val-slider GET-VAL
+    THEN ;
+
+: RUN-CONV ( -- )
+    CURRENT-VAL
+    conv-mode @ 0 = IF
+        9 S>F F* 5 S>F F/ 32 S>F F+
+        S" %.2f °F" conv-buf FSTRFORM res-lbl SWAP SET-TEXT
+        mode-lbl S" Mode: °C -> °F" SET-TEXT
+        EXIT
+    THEN
+    conv-mode @ 1 = IF
+        621371 S>F 1000000 S>F F/ F*
+        S" %.3f mi" conv-buf FSTRFORM res-lbl SWAP SET-TEXT
+        mode-lbl S" Mode: km -> mi" SET-TEXT
+        EXIT
+    THEN
+    220462 S>F 100000 S>F F/ F*
+    S" %.2f lb" conv-buf FSTRFORM res-lbl SWAP SET-TEXT
+    mode-lbl S" Mode: kg -> lb" SET-TEXT ;
+
+: SET-KM-MI ( -- ) 1 conv-mode ! RUN-CONV ;
+: SET-KG-LB ( -- ) 2 conv-mode ! RUN-CONV ;
+: SET-C-F   ( -- ) 0 conv-mode ! RUN-CONV ;
+: SLIDER-CHANGED ( -- ) val-field S" " SET-TEXT RUN-CONV ;
+
+val-field  S" RUN-CONV"       FIELD-ACTION
+val-slider S" SLIDER-CHANGED" SLIDER-ACTION
+
+HSTACK
+    S" °C -> °F" S" SET-C-F"   BUTTON DROP
+    S" km -> mi" S" SET-KM-MI" BUTTON DROP
+    S" kg -> lb" S" SET-KG-LB" BUTTON DROP
+END
+
+RUN-CONV
+SHOW

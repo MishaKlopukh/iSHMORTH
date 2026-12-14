@@ -2,6 +2,20 @@ import AppIntents
 import Foundation
 import Shmorth
 
+@MainActor
+final class ShmorthLaunchRouter: ObservableObject {
+    static let shared = ShmorthLaunchRouter()
+
+    @Published var pendingFilename: String?
+    @Published var isStandaloneActive = false
+
+    private init() {}
+
+    func launchStandalone(filename: String) {
+        pendingFilename = filename
+    }
+}
+
 enum ShmorthShortcutError: Swift.Error, CustomLocalizedStringResourceConvertible {
     case evaluationFailed(String)
     case fileNotFound(String)
@@ -82,7 +96,10 @@ struct EvalShmorthIntent: AppIntent {
                 }
                 return "ok"
             } catch let error as ShmorthError {
-                throw ShmorthShortcutError.evaluationFailed(error.description)
+                let detail = (error == .undefinedWord && !vm.currentToken.isEmpty)
+                    ? "Undefined word '\(vm.currentToken)'"
+                    : error.description
+                throw ShmorthShortcutError.evaluationFailed(detail)
             }
         }
         return .result(value: output, dialog: "\(output)")
@@ -115,10 +132,33 @@ struct RunShmorthFileIntent: AppIntent {
                 }
                 return "ok"
             } catch let error as ShmorthError {
-                throw ShmorthShortcutError.evaluationFailed(error.description)
+                let detail = (error == .undefinedWord && !vm.currentToken.isEmpty)
+                    ? "Undefined word '\(vm.currentToken)'"
+                    : error.description
+                throw ShmorthShortcutError.evaluationFailed(detail)
             }
         }
         return .result(value: output, dialog: "\(output)")
+    }
+}
+
+struct LaunchShmorthAppIntent: AppIntent {
+    static let title: LocalizedStringResource = "Launch Shmorth App"
+    static let description = IntentDescription("Opens a .sth file directly in iSHMORTH's pseudo-standalone UI Canvas.")
+    static let openAppWhenRun: Bool = true
+
+    @Parameter(title: "File", optionsProvider: ShmorthFileOptionsProvider())
+    var filename: String
+
+    func perform() async throws -> some IntentResult {
+        try await MainActor.run {
+            let fileURL = WorkspaceStore.defaultWorkspaceURL.appendingPathComponent(filename)
+            guard FileManager.default.fileExists(atPath: fileURL.path) else {
+                throw ShmorthShortcutError.fileNotFound(filename)
+            }
+            ShmorthLaunchRouter.shared.launchStandalone(filename: filename)
+        }
+        return .result()
     }
 }
 
@@ -140,6 +180,15 @@ struct ShmorthShortcutsProvider: AppShortcutsProvider {
             ],
             shortTitle: "Run File",
             systemImageName: "doc.text"
+        )
+        AppShortcut(
+            intent: LaunchShmorthAppIntent(),
+            phrases: [
+                "Launch \(.applicationName) app",
+                "Open shmorth app in \(.applicationName)"
+            ],
+            shortTitle: "Launch App",
+            systemImageName: "rectangle.on.rectangle"
         )
     }
 }

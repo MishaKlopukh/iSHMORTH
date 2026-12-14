@@ -46,6 +46,7 @@ final class ShmorthSession: ObservableObject {
             registerShmorthUIPrimitives(on: newVM, store: uiStore) { [weak self] code in
                 self?.evaluate(code)
             }
+            try newVM.eval("VOCABULARY USER ALSO USER DEFINITIONS")
             vm = newVM
             syncState(from: newVM)
             entries = [
@@ -65,7 +66,7 @@ final class ShmorthSession: ObservableObject {
         }
     }
 
-    func evaluate(_ rawInput: String) {
+    func evaluate(_ rawInput: String, displayInput: String? = nil) {
         let trimmed = rawInput.straightQuotes.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -75,9 +76,10 @@ final class ShmorthSession: ObservableObject {
         }
 
         let wasCompiling = vm.isCompiling
-        entries.append(TranscriptEntry(kind: .input(compiling: wasCompiling), text: trimmed))
-        if history.last != trimmed {
-            history.append(trimmed)
+        let shownText = displayInput ?? trimmed
+        entries.append(TranscriptEntry(kind: .input(compiling: wasCompiling), text: shownText))
+        if history.last != shownText {
+            history.append(shownText)
         }
 
         do {
@@ -90,7 +92,13 @@ final class ShmorthSession: ObservableObject {
                 lastRunStatus = ("ok (stack: \(vm.stackDepth))", false)
             }
         } catch let error as ShmorthError {
-            let msg = "Error: \(error.description)"
+            let detail: String
+            if error == .undefinedWord, !vm.currentToken.isEmpty {
+                detail = "Undefined word '\(vm.currentToken)'"
+            } else {
+                detail = error.description
+            }
+            let msg = "Error: \(detail)"
             entries.append(TranscriptEntry(kind: .error, text: msg))
             lastRunStatus = (msg, true)
             vm.resetState()
@@ -108,8 +116,14 @@ final class ShmorthSession: ObservableObject {
         if resetBeforeRun {
             createVM()
         }
-        entries.append(TranscriptEntry(kind: .system, text: "Running \(file.name)..."))
-        evaluate(file.content)
+        try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
+        _ = try? vm?.evalCapturingOutput("1 WALKBACK")
+        let display = "INCLUDE \(file.name)"
+        if file.name.rangeOfCharacter(from: .whitespacesAndNewlines) == nil {
+            evaluate("ALSO FILEIO INCLUDE \(file.name)", displayInput: display)
+        } else {
+            evaluate(file.content, displayInput: display)
+        }
     }
 
     func runEditor() {
@@ -153,7 +167,21 @@ final class ShmorthSession: ObservableObject {
 
     func loadDocumentation() -> [DocVocab] {
         guard let vm else { return [] }
-        return vm.vocabularies.compactMap { vocab in
+
+        var orderedVocabs: [(vocab: ShmorthVocab, orderIndex: Int?)] = []
+        var seenVocabPtrs: Set<UnsafeMutableRawPointer> = []
+
+        for (index, vocab) in vm.searchOrder.enumerated() {
+            guard seenVocabPtrs.insert(UnsafeMutableRawPointer(vocab.raw)).inserted else { continue }
+            orderedVocabs.append((vocab, index))
+        }
+        for vocab in vm.vocabularies {
+            guard seenVocabPtrs.insert(UnsafeMutableRawPointer(vocab.raw)).inserted else { continue }
+            orderedVocabs.append((vocab, nil))
+        }
+
+        return orderedVocabs.compactMap { entry in
+            let vocab = entry.vocab
             guard let name = vocab.name else { return nil }
             var seen: Set<String> = []
             let words = vocab.words()
@@ -174,7 +202,7 @@ final class ShmorthSession: ObservableObject {
                 }
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             guard !words.isEmpty else { return nil }
-            return DocVocab(id: name, name: name, words: words)
+            return DocVocab(id: name, name: name, words: words, searchOrderIndex: entry.orderIndex)
         }
     }
 

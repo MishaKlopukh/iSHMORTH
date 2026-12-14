@@ -253,6 +253,16 @@ public final class ShmorthVM {
         return base.distance(to: top)
     }
 
+    /// Most recently lexed token in the VM (useful for diagnosing `.undefinedWord`).
+    public var currentToken: String {
+        withUnsafePointer(to: rawContext.pointee.tok) { ptr in
+            let capacity = MemoryLayout.size(ofValue: rawContext.pointee.tok)
+            return ptr.withMemoryRebound(to: CChar.self, capacity: capacity) { cStr in
+                String(cString: cStr)
+            }
+        }
+    }
+
     /// Number of items currently on the return stack.
     public var returnStackDepth: Int {
         guard let base = rawContext.pointee.rstk_base, let top = rawContext.pointee.rstk else {
@@ -404,6 +414,19 @@ public final class ShmorthVM {
             cursor = current.pointee.next
         }
         return result
+    }
+
+    /// Active vocabulary search order (from highest priority `order[0]` to lowest).
+    public var searchOrder: [ShmorthVocab] {
+        let count = min(max(0, Int(rawContext.pointee.order_len)), 16)
+        guard count > 0 else { return [] }
+        return withUnsafePointer(to: rawContext.pointee.order) { ptr in
+            ptr.withMemoryRebound(to: UnsafeMutablePointer<vocab>?.self, capacity: 16) { buf in
+                (0..<count).compactMap { idx in
+                    buf[idx].map(ShmorthVocab.init)
+                }
+            }
+        }
     }
 
     /// Looks up or creates a vocabulary by name.

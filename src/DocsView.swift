@@ -13,6 +13,7 @@ struct DocVocab: Identifiable, Equatable {
     let id: String
     let name: String
     let words: [DocWord]
+    var searchOrderIndex: Int? = nil
 }
 
 struct DocsSheet: View {
@@ -112,6 +113,11 @@ struct DocsSheet: View {
                             HStack {
                                 Text(vocab.name)
                                     .font(.system(.caption, design: .monospaced).weight(.semibold))
+                                if let orderIndex = vocab.searchOrderIndex {
+                                    Text("#\(orderIndex + 1)")
+                                        .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                                        .foregroundColor(.accentColor)
+                                }
                                 Spacer()
                                 Text("\(vocab.words.count)")
                                     .font(.system(.caption2, design: .monospaced))

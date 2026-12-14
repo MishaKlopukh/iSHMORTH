@@ -1,160 +1,303 @@
 import SwiftUI
 
-enum WorkspaceMode: String, CaseIterable {
-    case console = "Console"
-    case editor = "Editor"
+enum ConsoleDetent: String {
+    case collapsed
+    case half
+    case full
 }
 
 struct ContentView: View {
     @StateObject private var session = ShmorthSession()
     @StateObject private var workspace = WorkspaceStore()
-    @State private var mode: WorkspaceMode = .console
+    @ObservedObject private var launchRouter = ShmorthLaunchRouter.shared
+    @AppStorage("consoleExpandedDetent") private var preferredExpandedRaw: String = ConsoleDetent
+        .full.rawValue
+    @State private var consoleDetent: ConsoleDetent = .collapsed
+
+    private var preferredExpandedDetent: ConsoleDetent {
+        ConsoleDetent(rawValue: preferredExpandedRaw) == .half ? .half : .full
+    }
     @State private var inputText = ""
     @State private var showDocs = false
     @State private var docsInitialQuery = ""
     @State private var showTutorials = false
     @FocusState private var isInputFocused: Bool
+    @Environment(\.openWindow) private var openWindow
 
     private let quickTokens = [
-        ".", ".S", "DUP", "DROP", "SWAP", "OVER", "+", "-", "*", "/", ":", ";", "WORDS"
+        ".", ".S", "DUP", "DROP", "SWAP", "OVER", "+", "-", "*", "/", ":", ";", "WORDS",
     ]
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                stackBar
-                Divider()
-                switch mode {
-                case .console:
-                    transcriptView
-                    Divider()
-                    quickKeyBar
-                    inputBar
-                case .editor:
-                    EditorWorkspaceView(session: session, workspace: workspace) { token in
-                        docsInitialQuery = token
-                        showDocs = true
-                    }
-                }
-            }
-            .navigationTitle("iSHMORTH")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Workspace Mode", selection: $mode) {
-                        ForEach(WorkspaceMode.allCases, id: \.self) { item in
-                            Text(item.rawValue).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 200)
-                }
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button {
-                        session.uiStore.isPresented = true
-                    } label: {
-                        Label("Canvas", systemImage: "rectangle.on.rectangle")
-                    }
-
-                    Button {
-                        showTutorials = true
-                    } label: {
-                        Label("Tutorials", systemImage: "graduationcap")
-                    }
-
-                    Button {
-                        docsInitialQuery = ""
-                        showDocs = true
-                    } label: {
-                        Label("Dictionary", systemImage: "book")
-                    }
-
-                    Menu {
-                        Picker("Number Base", selection: Binding(
-                            get: { session.base },
-                            set: { session.setBase($0) }
-                        )) {
-                            Text("Decimal (10)").tag(Int64(10))
-                            Text("Hexadecimal (16)").tag(Int64(16))
-                        }
-
-                        Toggle(isOn: Binding(
-                            get: { session.trace },
-                            set: { _ in session.toggleTrace() }
-                        )) {
-                            Label("Trace Execution", systemImage: "list.bullet.rectangle")
-                        }
-
-                        Divider()
-
-                        Button {
-                            session.clearStack()
-                        } label: {
-                            Label("Clear Stack", systemImage: "square.stack.3d.down.right")
-                        }
-
-                        Button {
-                            session.clearTranscript()
-                        } label: {
-                            Label("Clear Console", systemImage: "trash")
-                        }
-
-                        Button(role: .destructive) {
-                            session.resetVM()
-                        } label: {
-                            Label("Reset VM", systemImage: "arrow.counterclockwise")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                }
-            }
-            .sheet(isPresented: $showDocs) {
-                DocsSheet(
-                    session: session,
-                    initialSearchText: docsInitialQuery,
-                    onInsertWord: { word in
-                        if mode == .editor, let file = workspace.activeFile {
-                            let sep = file.content.isEmpty || file.content.hasSuffix(" ") || file.content.hasSuffix("\n") ? "" : " "
-                            workspace.updateContent(file.content + sep + word + " ", for: file.id)
-                        } else {
-                            appendToken(word)
-                        }
+        Group {
+            if launchRouter.isStandaloneActive {
+                ShmorthCanvasSheet(
+                    store: session.uiStore,
+                    isStandalone: true,
+                    onExitStandalone: {
+                        launchRouter.isStandaloneActive = false
                     },
-                    onClose: {
-                        showDocs = false
-                    }
-                )
-            }
-            .sheet(isPresented: $showTutorials) {
-                TutorialsSheet(
-                    onRunCode: { code in
-                        mode = .console
+                    onAction: { code in
                         session.evaluate(code)
-                    },
-                    onOpenInEditor: { filename, code in
-                        workspace.createFile(named: filename, initialContent: code)
-                        mode = .editor
-                    },
-                    onClose: {
-                        showTutorials = false
                     }
                 )
-            }
-            .modifier(CanvasSheetModifier(store: session.uiStore) { code in
-                session.evaluate(code)
-            })
-            .onAppear {
-                if mode == .console {
-                    isInputFocused = true
-                }
-            }
-            .onOpenURL { url in
-                if (try? workspace.importFile(from: url)) != nil {
-                    mode = .editor
+            } else {
+                NavigationStack {
+                    GeometryReader { geo in
+                        VStack(spacing: 0) {
+                            if consoleDetent != .full {
+                                EditorWorkspaceView(session: session, workspace: workspace) {
+                                    token in
+                                    docsInitialQuery = token
+                                    showDocs = true
+                                }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+
+                            consoleDrawer(totalHeight: geo.size.height)
+                        }
+                    }
+                    .navigationTitle("iSHMORTH")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .navigationBarTrailing) {
+                            Button {
+                                session.uiStore.isPresented = true
+                            } label: {
+                                Label("Canvas", systemImage: "rectangle.on.rectangle")
+                            }
+
+                            Button {
+                                showTutorials = true
+                            } label: {
+                                Label("Tutorials", systemImage: "graduationcap")
+                            }
+
+                            Button {
+                                docsInitialQuery = ""
+                                showDocs = true
+                            } label: {
+                                Label("Dictionary", systemImage: "book")
+                            }
+
+                            Menu {
+                                Picker(
+                                    "Number Base",
+                                    selection: Binding(
+                                        get: { session.base },
+                                        set: { session.setBase($0) }
+                                    )
+                                ) {
+                                    Text("Decimal (10)").tag(Int64(10))
+                                    Text("Hexadecimal (16)").tag(Int64(16))
+                                }
+
+                                Toggle(
+                                    isOn: Binding(
+                                        get: { session.trace },
+                                        set: { _ in session.toggleTrace() }
+                                    )
+                                ) {
+                                    Label("Trace Execution", systemImage: "list.bullet.rectangle")
+                                }
+
+                                Divider()
+
+                                Button {
+                                    session.clearStack()
+                                } label: {
+                                    Label("Clear Stack", systemImage: "square.stack.3d.down.right")
+                                }
+
+                                Button {
+                                    session.clearTranscript()
+                                } label: {
+                                    Label("Clear Console", systemImage: "trash")
+                                }
+
+                                Button(role: .destructive) {
+                                    session.resetVM()
+                                } label: {
+                                    Label("Reset VM", systemImage: "arrow.counterclockwise")
+                                }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                            }
+                        }
+                    }
+                    .sheet(isPresented: $showDocs) {
+                        DocsSheet(
+                            session: session,
+                            initialSearchText: docsInitialQuery,
+                            onInsertWord: { word in
+                                if consoleDetent != .full, let file = workspace.activeFile {
+                                    let sep =
+                                        file.content.isEmpty || file.content.hasSuffix(" ")
+                                            || file.content.hasSuffix("\n") ? "" : " "
+                                    workspace.updateContent(
+                                        file.content + sep + word + " ", for: file.id)
+                                } else {
+                                    appendToken(word)
+                                }
+                            },
+                            onClose: {
+                                showDocs = false
+                            }
+                        )
+                    }
+                    .sheet(isPresented: $showTutorials) {
+                        TutorialsSheet(
+                            onRunCode: { code in
+                                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                                    if consoleDetent == .collapsed {
+                                        consoleDetent = preferredExpandedDetent
+                                    }
+                                }
+                                session.evaluate(code)
+                            },
+                            onOpenInEditor: { filename, code in
+                                workspace.createFile(named: filename, initialContent: code)
+                                if consoleDetent == .full {
+                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                                        consoleDetent = .half
+                                    }
+                                }
+                            },
+                            onClose: {
+                                showTutorials = false
+                            }
+                        )
+                    }
+                    .modifier(
+                        CanvasSheetModifier(store: session.uiStore) { code in
+                            session.evaluate(code)
+                        }
+                    )
+                    .onAppear {
+                        if consoleDetent != .collapsed {
+                            isInputFocused = true
+                        }
+                    }
+                    .onOpenURL { url in
+                        if (try? workspace.importFile(from: url)) != nil {
+                            if consoleDetent == .full {
+                                consoleDetent = .half
+                            }
+                        }
+                    }
                 }
             }
         }
+        .onAppear {
+            handlePendingStandaloneLaunch()
+        }
+        .onChange(of: launchRouter.pendingFilename) { _ in
+            handlePendingStandaloneLaunch()
+        }
+    }
+
+    private func handlePendingStandaloneLaunch() {
+        guard let filename = launchRouter.pendingFilename else { return }
+        launchRouter.pendingFilename = nil
+        if UIApplication.shared.supportsMultipleScenes {
+            openWindow(id: "standalone-app", value: filename)
+            return
+        }
+        let fileURL = WorkspaceStore.defaultWorkspaceURL.appendingPathComponent(filename)
+        guard let source = try? String(contentsOf: fileURL, encoding: .utf8) else { return }
+        session.resetVM()
+        session.evaluate(source)
+        session.uiStore.isPresented = false
+        launchRouter.isStandaloneActive = true
+    }
+
+    @ViewBuilder
+    private func consoleDrawer(totalHeight: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 8) {
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                        consoleDetent =
+                            (consoleDetent == .collapsed) ? preferredExpandedDetent : .collapsed
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "terminal")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.accentColor)
+                        Text("Console")
+                            .font(.system(.caption, design: .monospaced).weight(.semibold))
+                            .foregroundColor(.primary)
+                        Text("<\(session.stack.count)>")
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundColor(.secondary)
+                        if consoleDetent == .collapsed, let status = session.lastRunStatus {
+                            Text(status.text)
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundColor(status.isError ? .red : .secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        Spacer(minLength: 4)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if consoleDetent != .collapsed {
+                    Button {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                            let next: ConsoleDetent = (consoleDetent == .full) ? .half : .full
+                            consoleDetent = next
+                            preferredExpandedRaw = next.rawValue
+                        }
+                    } label: {
+                        Image(
+                            systemName: consoleDetent == .full
+                                ? "arrow.down.right.and.arrow.up.left"
+                                : "arrow.up.left.and.arrow.down.right"
+                        )
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.secondary)
+                        .padding(4)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                        consoleDetent =
+                            (consoleDetent == .collapsed) ? preferredExpandedDetent : .collapsed
+                    }
+                } label: {
+                    Image(systemName: consoleDetent == .collapsed ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.secondary)
+                        .padding(4)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color(uiColor: .secondarySystemBackground))
+
+            if consoleDetent != .collapsed {
+                Divider()
+                stackBar
+                Divider()
+                transcriptView
+                Divider()
+                quickKeyBar
+                inputBar
+            }
+        }
+        .frame(
+            height: consoleDetent == .collapsed
+                ? nil
+                : (consoleDetent == .full ? totalHeight : max(240, totalHeight * 0.45))
+        )
+        .background(Color(uiColor: .systemBackground))
     }
 
     private var stackBar: some View {
@@ -175,7 +318,10 @@ struct ContentView: View {
                     HStack(spacing: 6) {
                         ForEach(Array(session.stack.enumerated()), id: \.offset) { index, value in
                             Text(session.formatCell(value))
-                                .font(.system(.caption, design: .monospaced).weight(index == session.stack.count - 1 ? .semibold : .regular))
+                                .font(
+                                    .system(.caption, design: .monospaced).weight(
+                                        index == session.stack.count - 1 ? .semibold : .regular)
+                                )
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(
@@ -183,7 +329,9 @@ struct ContentView: View {
                                         ? Color.accentColor.opacity(0.18)
                                         : Color.secondary.opacity(0.12)
                                 )
-                                .foregroundColor(index == session.stack.count - 1 ? .accentColor : .primary)
+                                .foregroundColor(
+                                    index == session.stack.count - 1 ? .accentColor : .primary
+                                )
                                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                         }
                     }

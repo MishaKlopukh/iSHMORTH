@@ -15,6 +15,7 @@ struct EditorWorkspaceView: View {
     @State private var importErrorMessage: String?
     @State private var renamingFile: WorkspaceFile?
     @State private var renameText = ""
+    @Environment(\.openWindow) private var openWindow
 
     private var activeFile: WorkspaceFile? {
         workspace.activeFile
@@ -166,7 +167,22 @@ struct EditorWorkspaceView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            ShareLink(item: file.url) {
+                            Button {
+                    try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
+                    if UIApplication.shared.supportsMultipleScenes {
+                        openWindow(id: "standalone-app", value: file.name)
+                    } else {
+                        ShmorthLaunchRouter.shared.launchStandalone(filename: file.name)
+                    }
+                } label: {
+                    Image(systemName: "macwindow.badge.plus")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Launch in App Window")
+
+                ShareLink(item: file.url) {
                                 Label("Share", systemImage: "square.and.arrow.up")
                             }
                             Button {
@@ -242,6 +258,21 @@ struct EditorWorkspaceView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+
+                Button {
+                    try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
+                    if UIApplication.shared.supportsMultipleScenes {
+                        openWindow(id: "standalone-app", value: file.name)
+                    } else {
+                        ShmorthLaunchRouter.shared.launchStandalone(filename: file.name)
+                    }
+                } label: {
+                    Image(systemName: "macwindow.badge.plus")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Launch in App Window")
 
                 ShareLink(item: file.url) {
                     Image(systemName: "square.and.arrow.up")

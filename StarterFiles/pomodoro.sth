@@ -1,0 +1,44 @@
+\ pomodoro.sth - Focus Timer & Notification Scheduler
+ALSO STRING ALSO FLOAT ALSO UI ALSO NOTIFY
+
+CREATE timer-buf 128 ALLOT
+
+CLEAR
+S" Focus Timer" TITLE
+HSTACK
+    S" timer" ICON DROP
+    S" Pomodoro & Break Timer" HEADER DROP
+END
+DIVIDER
+
+S" Custom minutes" 1 S>F 60 S>F 25 S>F SLIDER CONSTANT mins-slider
+S" Ready to schedule" TEXT CONSTANT status-lbl
+
+: SCHEDULE-SECS ( secs label-cstr -- )
+    SWAP
+    DUP S" Scheduled for %.0f sec" timer-buf FSTRFORM status-lbl SWAP SET-TEXT
+    S" iSHMORTH Timer" ROT ROT
+    AFTER ;
+
+: START-WORK  ( -- ) 1500 S>F S" Focus session complete! Take a break." SCHEDULE-SECS ;
+: START-BREAK ( -- )  300 S>F S" Break is over! Back to focus."         SCHEDULE-SECS ;
+: START-QUICK ( -- )    5 S>F S" 5-second test timer finished!"         SCHEDULE-SECS ;
+: START-CUSTOM ( -- )
+    mins-slider GET-VAL 5 S>F 10 S>F F/ F+ F>S S>F
+    DUP 60 S>F F*
+    S" iSHMORTH Timer" S" Custom focus timer finished!" ROT AFTER
+    S" Scheduled for %.0f min" timer-buf FSTRFORM status-lbl SWAP SET-TEXT ;
+: PING-NOW ( -- )
+    S" iSHMORTH" S" Focus check-in!" SEND ;
+
+HSTACK
+    S" 25m Work"  S" START-WORK"  BUTTON DROP
+    S" 5m Break"  S" START-BREAK" BUTTON DROP
+    S" 5s Test"   S" START-QUICK" BUTTON DROP
+END
+HSTACK
+    S" Start Custom" S" START-CUSTOM" BUTTON DROP
+    S" Ping Now"     S" PING-NOW"     BUTTON DROP
+END
+
+SHOW

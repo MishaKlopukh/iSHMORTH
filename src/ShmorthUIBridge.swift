@@ -392,6 +392,8 @@ func registerShmorthUIPrimitives(
 
 struct ShmorthCanvasSheet: View {
     @ObservedObject var store: ShmorthUIStore
+    var isStandalone: Bool = false
+    var onExitStandalone: (() -> Void)? = nil
     var onAction: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -428,11 +430,19 @@ struct ShmorthCanvasSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        dismiss()
+                    if isStandalone {
+                        Button {
+                            onExitStandalone?()
+                        } label: {
+                            Label("IDE", systemImage: "terminal")
+                        }
+                    } else {
+                        Button("Close") {
+                            dismiss()
+                        }
                     }
                 }
-                if !store.roots.isEmpty {
+                if !store.roots.isEmpty && !isStandalone {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Clear") {
                             store.clear()

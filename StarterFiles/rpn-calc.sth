@@ -1,0 +1,98 @@
+\ rpn-calc.sth - Interactive RPN Scientific Calculator
+ALSO ARRAY ALSO STRING ALSO FLOAT ALSO UI
+
+CREATE disp-buf 128 ALLOT
+CREATE calc-stk 32 CELLS ALLOT
+VARIABLE calc-sp 0 calc-sp !
+
+: CALC-PUSH ( r -- )
+    calc-sp @ 32 < IF
+        calc-stk calc-sp @ CELLS + F!
+        1 calc-sp +!
+    ELSE
+        DROP
+    THEN ;
+
+: CALC-POP ( -- r )
+    calc-sp @ 0> IF
+        -1 calc-sp +!
+        calc-stk calc-sp @ CELLS + F@
+    ELSE
+        0 S>F
+    THEN ;
+
+: CALC-PEEK ( -- r )
+    calc-sp @ 0> IF
+        calc-stk calc-sp @ 1- CELLS + F@
+    ELSE
+        0 S>F
+    THEN ;
+
+CLEAR
+S" RPN Calculator" TITLE
+S" (empty)" HEADER CONSTANT disp-lbl
+S" Depth: 0" TEXT CONSTANT depth-lbl
+DIVIDER
+
+S" Enter number..." FIELD CONSTANT num-field
+
+: CALC-REFRESH ( -- )
+    calc-sp @ 0> IF
+        CALC-PEEK S" %.6g" disp-buf FSTRFORM disp-lbl SWAP SET-TEXT
+    ELSE
+        disp-lbl S" (empty)" SET-TEXT
+    THEN
+    calc-sp @ S" Depth: %ld" disp-buf STRFORM depth-lbl SWAP SET-TEXT ;
+
+: CALC-ENTER ( -- )
+    num-field GET-TEXT STRREAL IF
+        CALC-PUSH
+        num-field S" " SET-TEXT
+    ELSE
+        DROP
+    THEN
+    CALC-REFRESH ;
+
+: CALC-ADD ( -- ) calc-sp @ 1 > IF CALC-POP CALC-POP SWAP F+ CALC-PUSH THEN CALC-REFRESH ;
+: CALC-SUB ( -- ) calc-sp @ 1 > IF CALC-POP CALC-POP SWAP F- CALC-PUSH THEN CALC-REFRESH ;
+: CALC-MUL ( -- ) calc-sp @ 1 > IF CALC-POP CALC-POP SWAP F* CALC-PUSH THEN CALC-REFRESH ;
+: CALC-DIV ( -- )
+    calc-sp @ 1 > IF
+        CALC-POP DUP 0 S>F F= IF
+            DROP CALC-PUSH
+            disp-lbl S" Error: /0" SET-TEXT
+        ELSE
+            CALC-POP SWAP F/ CALC-PUSH CALC-REFRESH
+        THEN
+    THEN ;
+
+: CALC-SQRT ( -- ) calc-sp @ 0> IF CALC-POP FSQRT CALC-PUSH THEN CALC-REFRESH ;
+: CALC-SQ   ( -- ) calc-sp @ 0> IF CALC-POP DUP F* CALC-PUSH THEN CALC-REFRESH ;
+: CALC-INV  ( -- ) calc-sp @ 0> IF CALC-POP 1 S>F SWAP F/ CALC-PUSH THEN CALC-REFRESH ;
+: CALC-DUP  ( -- ) calc-sp @ 0> IF CALC-PEEK CALC-PUSH THEN CALC-REFRESH ;
+: CALC-SWAP ( -- ) calc-sp @ 1 > IF CALC-POP CALC-POP SWAP CALC-PUSH CALC-PUSH THEN CALC-REFRESH ;
+: CALC-DROP ( -- ) calc-sp @ 0> IF CALC-POP DROP THEN CALC-REFRESH ;
+: CALC-CLR  ( -- ) 0 calc-sp ! CALC-REFRESH ;
+
+num-field S" CALC-ENTER" FIELD-ACTION
+
+HSTACK
+    S" Push" S" CALC-ENTER" BUTTON DROP
+    S" DUP"  S" CALC-DUP"   BUTTON DROP
+    S" SWAP" S" CALC-SWAP"  BUTTON DROP
+    S" DROP" S" CALC-DROP"  BUTTON DROP
+END
+HSTACK
+    S" +" S" CALC-ADD" BUTTON DROP
+    S" -" S" CALC-SUB" BUTTON DROP
+    S" *" S" CALC-MUL" BUTTON DROP
+    S" /" S" CALC-DIV" BUTTON DROP
+END
+HSTACK
+    S" √x"  S" CALC-SQRT" BUTTON DROP
+    S" x²"  S" CALC-SQ"   BUTTON DROP
+    S" 1/x" S" CALC-INV"  BUTTON DROP
+    S" CLR" S" CALC-CLR"  BUTTON DROP
+END
+
+SHOW
