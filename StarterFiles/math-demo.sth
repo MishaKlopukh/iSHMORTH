@@ -1,4 +1,4 @@
-\ math.sth - Sample definitions
+\ math-demo.sth - Sample definitions
 : SQUARE ( n -- n^2 ) DUP * ;
 : CUBE ( n -- n^3 ) DUP SQUARE * ;
 : FACT ( n -- n! )

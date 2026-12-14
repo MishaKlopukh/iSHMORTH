@@ -28,8 +28,8 @@ PREVIOUS PREVIOUS
 
 ## Loading Editor Files
 
-If you have `math.sth` in the Editor, you can load it directly from anywhere:
+If you have `math-demo.sth` in the Editor, you can load it directly from anywhere:
 
 ```forth
-INCLUDE math.sth
+INCLUDE math-demo.sth
 ```

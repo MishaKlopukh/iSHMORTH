@@ -1,4 +1,4 @@
-\ main.sth - Interactive SwiftUI Canvas demo
+\ ui-demo.sth - Interactive SwiftUI Canvas demo
 ALSO STRING ALSO UI
 CLEAR
 S" Hello, iSHMORTH" TITLE

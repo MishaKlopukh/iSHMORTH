@@ -83,7 +83,7 @@ final class WorkspaceStore: ObservableObject {
             let fallback = writeNewFile(name: "main.sth", content: "\\ main.sth\n")
             activeFileID = fallback.id
         } else {
-            activeFileID = files.first(where: { $0.name == "main.sth" })?.id ?? files.first?.id
+            activeFileID = files.first(where: { $0.name == "ui-demo.sth" })?.id ?? files.first?.id
         }
     }
 
