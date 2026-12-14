@@ -28,16 +28,20 @@ final class ShmorthSession: ObservableObject {
     @Published var editorText: String = ""
 
     let uiStore = ShmorthUIStore()
+    private let workspaceURL: URL
     private var vm: ShmorthVM?
 
-    init() {
+    init(workspaceURL: URL = WorkspaceStore.defaultWorkspaceURL) {
+        self.workspaceURL = workspaceURL
         createVM()
     }
 
     private func createVM() {
         uiStore.clear()
+        FileManager.default.changeCurrentDirectoryPath(workspaceURL.path)
         do {
             let newVM = try ShmorthVM(registerBuiltins: true)
+            registerWorkspaceInclude(on: newVM)
             registerShmorthUIPrimitives(on: newVM, store: uiStore) { [weak self] code in
                 self?.evaluate(code)
             }
@@ -150,9 +154,13 @@ final class ShmorthSession: ObservableObject {
         guard let vm else { return [] }
         return vm.vocabularies.compactMap { vocab in
             guard let name = vocab.name else { return nil }
+            var seen: Set<String> = []
             let words = vocab.words()
                 .compactMap { word -> DocWord? in
                     guard let wordName = word.name else { return nil }
+                    let key = wordName.uppercased()
+                    guard !seen.contains(key) else { return nil }
+                    seen.insert(key)
                     let parsed = Self.parseDocstring(word.doc)
                     return DocWord(
                         id: "\(name)::\(wordName)",
@@ -180,6 +188,28 @@ final class ShmorthSession: ObservableObject {
             return (effect, remainder.isEmpty ? "No description" : remainder)
         }
         return (nil, raw)
+    }
+
+    private func registerWorkspaceInclude(on vm: ShmorthVM) {
+        guard let fileio = vm.vocab(named: "FILEIO") else { return }
+        let baseURL = workspaceURL
+        vm.define("INCLUDE", doc: "( \"filename\" -- ) Load and evaluate file", in: fileio) { vm in
+            guard let filename = vm.nextToken(), !filename.isEmpty else {
+                throw ShmorthError.syntax
+            }
+            let targetURL: URL
+            if filename.hasPrefix("/") {
+                targetURL = URL(fileURLWithPath: filename)
+            } else {
+                let candidate = baseURL.appendingPathComponent(filename)
+                if FileManager.default.fileExists(atPath: candidate.path) {
+                    targetURL = candidate
+                } else {
+                    targetURL = URL(fileURLWithPath: filename)
+                }
+            }
+            try vm.load(url: targetURL)
+        }
     }
 
     private func syncState(from vm: ShmorthVM) {

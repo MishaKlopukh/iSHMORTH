@@ -12,12 +12,16 @@ final class WorkspaceStore: ObservableObject {
     @Published private(set) var files: [WorkspaceFile] = []
     @Published var activeFileID: UUID?
 
-    private let workspaceURL: URL
-
-    init() {
+    static var defaultWorkspaceURL: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        self.workspaceURL = docs.appendingPathComponent("ShmorthWorkspace", isDirectory: true)
+        return docs.appendingPathComponent("ShmorthWorkspace", isDirectory: true)
+    }
+
+    private let workspaceURL: URL
+
+    init(workspaceURL: URL = WorkspaceStore.defaultWorkspaceURL) {
+        self.workspaceURL = workspaceURL
         loadFromDisk()
     }
 
