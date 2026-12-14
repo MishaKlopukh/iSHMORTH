@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var mode: WorkspaceMode = .console
     @State private var inputText = ""
     @State private var showDocs = false
+    @State private var docsInitialQuery = ""
     @FocusState private var isInputFocused: Bool
 
     private let quickTokens = [
@@ -29,7 +30,10 @@ struct ContentView: View {
                     quickKeyBar
                     inputBar
                 case .editor:
-                    EditorWorkspaceView(session: session, workspace: workspace)
+                    EditorWorkspaceView(session: session, workspace: workspace) { token in
+                        docsInitialQuery = token
+                        showDocs = true
+                    }
                 }
             }
             .navigationTitle("iSHMORTH")
@@ -52,6 +56,7 @@ struct ContentView: View {
                     }
 
                     Button {
+                        docsInitialQuery = ""
                         showDocs = true
                     } label: {
                         Label("Dictionary", systemImage: "book")
@@ -98,14 +103,21 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showDocs) {
-                DocsSheet(session: session) { word in
-                    if mode == .editor, let file = workspace.activeFile {
-                        let sep = file.content.isEmpty || file.content.hasSuffix(" ") || file.content.hasSuffix("\n") ? "" : " "
-                        workspace.updateContent(file.content + sep + word + " ", for: file.id)
-                    } else {
-                        appendToken(word)
+                DocsSheet(
+                    session: session,
+                    initialSearchText: docsInitialQuery,
+                    onInsertWord: { word in
+                        if mode == .editor, let file = workspace.activeFile {
+                            let sep = file.content.isEmpty || file.content.hasSuffix(" ") || file.content.hasSuffix("\n") ? "" : " "
+                            workspace.updateContent(file.content + sep + word + " ", for: file.id)
+                        } else {
+                            appendToken(word)
+                        }
+                    },
+                    onClose: {
+                        showDocs = false
                     }
-                }
+                )
             }
             .modifier(CanvasSheetModifier(store: session.uiStore) { code in
                 session.evaluate(code)

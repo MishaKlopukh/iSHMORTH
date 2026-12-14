@@ -19,6 +19,7 @@ struct ShmorthCodeEditor: UIViewRepresentable {
     var knownWords: Set<String>
     @Binding var cursorInfo: EditorCursorInfo
     @Binding var pendingInsertion: CompletionInsertion?
+    var onLookupDoc: ((String) -> Void)? = nil
 
     private let font = UIFont.monospacedSystemFont(
         ofSize: UIFont.preferredFont(forTextStyle: .callout).pointSize,
@@ -113,6 +114,37 @@ struct ShmorthCodeEditor: UIViewRepresentable {
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             updateCursorInfo(for: textView)
+        }
+
+        func textView(
+            _ textView: UITextView,
+            editMenuForTextIn range: NSRange,
+            suggestedActions: [UIMenuElement]
+        ) -> UIMenu? {
+            guard range.length > 0 else {
+                return UIMenu(children: suggestedActions)
+            }
+            let nsText = (textView.text ?? "") as NSString
+            guard range.location + range.length <= nsText.length else {
+                return UIMenu(children: suggestedActions)
+            }
+            let rawSelection = nsText.substring(with: range)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let token = rawSelection.split(whereSeparator: { $0.isWhitespace }).first.map(String.init),
+                  !token.isEmpty else {
+                return UIMenu(children: suggestedActions)
+            }
+
+            let docAction = UIAction(
+                title: "Shmorth Doc",
+                image: UIImage(systemName: "book")
+            ) { [weak self, weak textView] _ in
+                textView?.resignFirstResponder()
+                DispatchQueue.main.async {
+                    self?.parent.onLookupDoc?(token)
+                }
+            }
+            return UIMenu(children: [docAction] + suggestedActions)
         }
 
         func updateCursorInfo(for textView: UITextView) {

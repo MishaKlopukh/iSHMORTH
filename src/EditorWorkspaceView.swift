@@ -3,6 +3,7 @@ import SwiftUI
 struct EditorWorkspaceView: View {
     @ObservedObject var session: ShmorthSession
     @ObservedObject var workspace: WorkspaceStore
+    var onLookupDoc: (String) -> Void = { _ in }
 
     @State private var cursorInfo = EditorCursorInfo()
     @State private var pendingInsertion: CompletionInsertion?
@@ -55,7 +56,8 @@ struct EditorWorkspaceView: View {
                     ),
                     knownWords: session.knownWords,
                     cursorInfo: $cursorInfo,
-                    pendingInsertion: $pendingInsertion
+                    pendingInsertion: $pendingInsertion,
+                    onLookupDoc: onLookupDoc
                 )
                 .background(Color(uiColor: .systemBackground))
             } else {

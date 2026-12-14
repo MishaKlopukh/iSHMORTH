@@ -17,12 +17,32 @@ struct DocVocab: Identifiable, Equatable {
 
 struct DocsSheet: View {
     @ObservedObject var session: ShmorthSession
+    var initialSearchText: String = ""
     var onInsertWord: (String) -> Void
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var vocabs: [DocVocab] = []
     @State private var selectedVocab: String?
-    @State private var searchText = ""
+    @State private var searchText: String
+
+    init(
+        session: ShmorthSession,
+        initialSearchText: String = "",
+        onInsertWord: @escaping (String) -> Void,
+        onClose: (() -> Void)? = nil
+    ) {
+        self.session = session
+        self.initialSearchText = initialSearchText
+        self.onInsertWord = onInsertWord
+        self.onClose = onClose
+        self._searchText = State(initialValue: initialSearchText)
+    }
+
+    private func closeSheet() {
+        onClose?()
+        dismiss()
+    }
 
     private var filteredVocabs: [DocVocab] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -45,75 +65,108 @@ struct DocsSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                vocabFilterBar
-                Divider()
-                if filteredVocabs.isEmpty {
-                    VStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary)
-                        Text("No matching words")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List {
-                        ForEach(filteredVocabs) { vocab in
-                            Section {
-                                ForEach(vocab.words) { word in
+        VStack(spacing: 0) {
+            headerBar
+            Divider()
+            searchBar
+            Divider()
+            vocabFilterBar
+            Divider()
+            if filteredVocabs.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.largeTitle)
+                        .foregroundColor(.secondary)
+                    Text("No matching words")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(filteredVocabs) { vocab in
+                        Section {
+                            ForEach(vocab.words) { word in
+                                Button {
+                                    onInsertWord(word.name)
+                                    closeSheet()
+                                } label: {
+                                    DocWordRow(word: word)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
                                     Button {
                                         onInsertWord(word.name)
-                                        dismiss()
+                                        closeSheet()
                                     } label: {
-                                        DocWordRow(word: word)
+                                        Label("Insert Word", systemImage: "arrow.uturn.left")
                                     }
-                                    .buttonStyle(.plain)
-                                    .contextMenu {
-                                        Button {
-                                            onInsertWord(word.name)
-                                            dismiss()
-                                        } label: {
-                                            Label("Insert Word", systemImage: "arrow.uturn.left")
-                                        }
-                                        Button {
-                                            UIPasteboard.general.string = word.name
-                                        } label: {
-                                            Label("Copy Name", systemImage: "doc.on.doc")
-                                        }
+                                    Button {
+                                        UIPasteboard.general.string = word.name
+                                    } label: {
+                                        Label("Copy Name", systemImage: "doc.on.doc")
                                     }
                                 }
-                            } header: {
-                                HStack {
-                                    Text(vocab.name)
-                                        .font(.system(.caption, design: .monospaced).weight(.semibold))
-                                    Spacer()
-                                    Text("\(vocab.words.count)")
-                                        .font(.system(.caption2, design: .monospaced))
-                                        .foregroundColor(.secondary)
-                                }
+                            }
+                        } header: {
+                            HStack {
+                                Text(vocab.name)
+                                    .font(.system(.caption, design: .monospaced).weight(.semibold))
+                                Spacer()
+                                Text("\(vocab.words.count)")
+                                    .font(.system(.caption2, design: .monospaced))
+                                    .foregroundColor(.secondary)
                             }
                         }
                     }
-                    .listStyle(.insetGrouped)
                 }
-            }
-            .navigationTitle("Dictionary")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: "Search words or docs")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear {
-                vocabs = session.loadDocumentation()
+                .listStyle(.insetGrouped)
             }
         }
+        .onAppear {
+            vocabs = session.loadDocumentation()
+        }
+    }
+
+    private var headerBar: some View {
+        HStack {
+            Button("Close") {
+                closeSheet()
+            }
+            Spacer()
+            Text("Dictionary")
+                .font(.headline)
+            Spacer()
+            // Balance spacing with Close button
+            Button("Close") {}
+                .opacity(0)
+                .disabled(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(uiColor: .secondarySystemBackground))
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundColor(.secondary)
+            TextField("Search words or docs", text: $searchText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color(uiColor: .systemBackground))
     }
 
     private var vocabFilterBar: some View {
