@@ -1,0 +1,14 @@
+\ main.sth - Interactive SwiftUI Canvas demo
+ALSO STRING ALSO UI
+CLEAR
+S" Hello, iSHMORTH" TITLE
+S" SwiftUI from shmorth" HEADER DROP
+S" Tap a button to run shmorth code:" TEXT DROP
+HSTACK
+  S" Push 42" S" 42" BUTTON DROP
+  S" Double" S" 2 *" BUTTON DROP
+  S" Print Stack" S" .S CR" BUTTON DROP
+END
+DIVIDER
+S" Enable Feature" 0 TOGGLE DROP
+SHOW

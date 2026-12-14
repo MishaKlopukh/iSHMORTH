@@ -149,6 +149,11 @@ struct ContentView: View {
                     isInputFocused = true
                 }
             }
+            .onOpenURL { url in
+                if (try? workspace.importFile(from: url)) != nil {
+                    mode = .editor
+                }
+            }
         }
     }
 

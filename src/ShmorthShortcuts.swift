@@ -11,7 +11,7 @@ enum ShmorthShortcutError: Swift.Error, CustomLocalizedStringResourceConvertible
         case .evaluationFailed(let message):
             return "Shmorth error: \(message)"
         case .fileNotFound(let name):
-            return "File not found in ShmorthWorkspace: \(name)"
+            return "File not found in Documents: \(name)"
         }
     }
 }

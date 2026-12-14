@@ -13,9 +13,8 @@ final class WorkspaceStore: ObservableObject {
     @Published var activeFileID: UUID?
 
     static var defaultWorkspaceURL: URL {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return docs.appendingPathComponent("ShmorthWorkspace", isDirectory: true)
     }
 
     private let workspaceURL: URL
@@ -47,7 +46,7 @@ final class WorkspaceStore: ObservableObject {
             .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
 
         if sthURLs.isEmpty {
-            seedDefaultFiles()
+            copyBundledStarterFiles()
             return
         }
 
@@ -57,46 +56,35 @@ final class WorkspaceStore: ObservableObject {
         }
 
         if files.isEmpty {
-            seedDefaultFiles()
+            copyBundledStarterFiles()
         } else if activeFileID == nil || !files.contains(where: { $0.id == activeFileID }) {
             activeFileID = files.first?.id
         }
     }
 
-    private func seedDefaultFiles() {
-        let mainContent = """
-        \\ main.sth - Interactive SwiftUI Canvas demo
-        ALSO STRING ALSO UI
-        CLEAR
-        S" Hello, iSHMORTH" TITLE
-        S" SwiftUI from shmorth" HEADER DROP
-        S" Tap a button to run shmorth code:" TEXT DROP
-        HSTACK
-          S" Push 42" S" 42" BUTTON DROP
-          S" Double" S" 2 *" BUTTON DROP
-          S" Print Stack" S" .S CR" BUTTON DROP
-        END
-        DIVIDER
-        S" Enable Feature" 0 TOGGLE DROP
-        SHOW
-        """
-
-        let mathContent = """
-        \\ math.sth - Sample definitions
-        : SQUARE ( n -- n^2 ) DUP * ;
-        : CUBE ( n -- n^3 ) DUP SQUARE * ;
-        : FACT ( n -- n! )
-          1 SWAP 1 + 1 DO
-            I *
-          LOOP ;
-
-        5 FACT . CR
-        """
+    private func copyBundledStarterFiles() {
+        let bundled = (Bundle.main.urls(forResourcesWithExtension: "sth", subdirectory: "StarterFiles")
+            ?? Bundle.main.urls(forResourcesWithExtension: "sth", subdirectory: nil)
+            ?? [])
+            .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
 
         files = []
-        let mainFile = writeNewFile(name: "main.sth", content: mainContent)
-        _ = writeNewFile(name: "math.sth", content: mathContent)
-        activeFileID = mainFile.id
+        for srcURL in bundled {
+            let destURL = workspaceURL.appendingPathComponent(srcURL.lastPathComponent)
+            if !FileManager.default.fileExists(atPath: destURL.path) {
+                try? FileManager.default.copyItem(at: srcURL, to: destURL)
+            }
+            if let content = try? String(contentsOf: destURL, encoding: .utf8) {
+                files.append(WorkspaceFile(id: UUID(), name: destURL.lastPathComponent, content: content, url: destURL))
+            }
+        }
+
+        if files.isEmpty {
+            let fallback = writeNewFile(name: "main.sth", content: "\\ main.sth\n")
+            activeFileID = fallback.id
+        } else {
+            activeFileID = files.first(where: { $0.name == "main.sth" })?.id ?? files.first?.id
+        }
     }
 
     @discardableResult

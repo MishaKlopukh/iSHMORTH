@@ -166,6 +166,9 @@ struct EditorWorkspaceView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
+                            ShareLink(item: file.url) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
                             Button {
                                 renameText = file.name
                                 renamingFile = file
@@ -239,6 +242,14 @@ struct EditorWorkspaceView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+
+                ShareLink(item: file.url) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Share File")
             }
 
             Spacer()

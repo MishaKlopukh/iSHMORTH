@@ -1,0 +1,9 @@
+\ math.sth - Sample definitions
+: SQUARE ( n -- n^2 ) DUP * ;
+: CUBE ( n -- n^3 ) DUP SQUARE * ;
+: FACT ( n -- n! )
+  1 SWAP 1 + 1 DO
+    I *
+  LOOP ;
+
+5 FACT . CR
