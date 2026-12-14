@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var inputText = ""
     @State private var showDocs = false
     @State private var docsInitialQuery = ""
+    @State private var showTutorials = false
     @FocusState private var isInputFocused: Bool
 
     private let quickTokens = [
@@ -53,6 +54,12 @@ struct ContentView: View {
                         session.uiStore.isPresented = true
                     } label: {
                         Label("Canvas", systemImage: "rectangle.on.rectangle")
+                    }
+
+                    Button {
+                        showTutorials = true
+                    } label: {
+                        Label("Tutorials", systemImage: "graduationcap")
                     }
 
                     Button {
@@ -116,6 +123,21 @@ struct ContentView: View {
                     },
                     onClose: {
                         showDocs = false
+                    }
+                )
+            }
+            .sheet(isPresented: $showTutorials) {
+                TutorialsSheet(
+                    onRunCode: { code in
+                        mode = .console
+                        session.evaluate(code)
+                    },
+                    onOpenInEditor: { filename, code in
+                        workspace.createFile(named: filename, initialContent: code)
+                        mode = .editor
+                    },
+                    onClose: {
+                        showTutorials = false
                     }
                 )
             }

@@ -67,7 +67,10 @@ let package = Package(
         .executableTarget(
             name: "AppModule",
             dependencies: ["Shmorth"],
-            path: "src"
+            path: "src",
+            resources: [
+                .copy("../Tutorials")
+            ]
         )
     ],
     swiftLanguageVersions: [.v6]
