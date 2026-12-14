@@ -1,6 +1,7 @@
 #include "shm_bridge.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 void shm_register_builtins(shm_ctx *c) {
     if (!c) return;
@@ -21,23 +22,47 @@ void shm_register_builtins(shm_ctx *c) {
     SHM_SEC_BOUNDS(shm_net, net_start, net_end);
     SHM_SEC_BOUNDS(shm_http, http_start, http_end);
 
-    shm_reg_range(c, shm_vocab(c, "CONIO"), conio_start, conio_end);
-    shm_reg_range(c, shm_vocab(c, "FILEIO"), fileio_start, fileio_end);
-    shm_reg_range(c, shm_vocab(c, "FLOAT"), float_start, float_end);
-    shm_reg_range(c, shm_vocab(c, "STRING"), string_start, string_end);
-    shm_reg_range(c, shm_vocab(c, "ARRAY"), array_start, array_end);
-    shm_reg_range(c, shm_vocab(c, "DEBUG"), debug_start, debug_end);
-    shm_reg_range(c, shm_vocab(c, "BLOCK"), block_start, block_end);
-    shm_reg_range(c, shm_vocab(c, "THREADS"), threads_start, threads_end);
-    shm_reg_range(c, shm_vocab(c, "ASYNC"), async_start, async_end);
-    shm_reg_range(c, shm_vocab(c, "DECOMP"), decomp_start, decomp_end);
-    shm_reg_range(c, shm_vocab(c, "TIMER"), time_start, time_end);
-    shm_reg_range(c, shm_vocab(c, "RAND"), rand_start, rand_end);
-    shm_reg_range(c, shm_vocab(c, "REGEX"), regex_start, regex_end);
-    shm_reg_range(c, shm_vocab(c, "NET"), net_start, net_end);
-    shm_reg_range(c, shm_vocab(c, "HTTP"), http_start, http_end);
+    /* Put vocabulary-switching words in the VOCABULARY vocabulary instead of FORTH */
+    vocab *saved_current = c->current;
+    c->current           = NULL;
+    vocab *vocab_voc     = shm_vocab(c, "VOCABULARY");
+    c->current           = vocab_voc;
 
-    /* Include CONIO and FILEIO in the default search order */
+#define REG_VOCAB(name, sec_start, sec_end, docstr)                                                \
+    do {                                                                                           \
+        vocab *v = shm_vocab(c, (name));                                                           \
+        if (vocab_voc && vocab_voc->head) {                                                        \
+            vocab_voc->head->doc = (docstr);                                                       \
+        }                                                                                          \
+        shm_reg_range(c, v, (sec_start), (sec_end));                                               \
+    } while (0)
+
+    REG_VOCAB("CONIO", conio_start, conio_end, "( -- ) Console I/O words (., EMIT, CR, TYPE, .S)");
+    REG_VOCAB("FILEIO", fileio_start, fileio_end, "( -- ) File I/O and stream primitives");
+    REG_VOCAB("FLOAT", float_start, float_end, "( -- ) Floating-point arithmetic and math");
+    REG_VOCAB("STRING", string_start, string_end, "( -- ) C-string literals and manipulation");
+    REG_VOCAB("ARRAY", array_start, array_end, "( -- ) Dynamic arrays and buffers");
+    REG_VOCAB("DEBUG", debug_start, debug_end, "( -- ) Inspection and debugging utilities");
+    REG_VOCAB("BLOCK", block_start, block_end, "( -- ) Memory block allocation and operations");
+    REG_VOCAB("THREADS", threads_start, threads_end, "( -- ) POSIX threading primitives");
+    REG_VOCAB("ASYNC", async_start, async_end, "( -- ) Asynchronous task primitives");
+    REG_VOCAB("DECOMP", decomp_start, decomp_end, "( -- ) Word decompilation utilities");
+    REG_VOCAB("TIMER", time_start, time_end, "( -- ) Timers and sleep utilities");
+    REG_VOCAB("RAND", rand_start, rand_end, "( -- ) Random number generation");
+    REG_VOCAB("REGEX", regex_start, regex_end, "( -- ) POSIX regular expression matching");
+    REG_VOCAB("NET", net_start, net_end, "( -- ) BSD socket networking primitives");
+    REG_VOCAB("HTTP", http_start, http_end, "( -- ) Basic HTTP client primitives");
+
+#undef REG_VOCAB
+
+    c->current = saved_current;
+
+    /* Include VOCABULARY, CONIO, and FILEIO in the default search order */
+    if (vocab_voc && c->order_len > 0 && c->order_len < 16) {
+        memmove(&c->order[1], &c->order[0], (size_t)c->order_len * sizeof(vocab *));
+        c->order[0] = vocab_voc;
+        c->order_len++;
+    }
     shm_eval(c, "ALSO CONIO ALSO FILEIO");
 }
 

@@ -222,7 +222,16 @@ func registerShmorthUIPrimitives(
     store: ShmorthUIStore,
     runAction: @escaping @MainActor (String) -> Void
 ) {
-    guard let ui = vm.vocab(named: "UI") else { return }
+    let savedCurrent = vm.rawContext.pointee.current
+    vm.rawContext.pointee.current = nil
+    let vocabVoc = vm.vocab(named: "VOCABULARY")
+    vm.rawContext.pointee.current = vocabVoc?.raw ?? savedCurrent
+    let uiOpt = vm.vocab(named: "UI")
+    if let head = vocabVoc?.raw.pointee.head, head.pointee.doc == nil {
+        head.pointee.doc = UnsafePointer(strdup("( -- ) SwiftUI canvas and UI control primitives"))
+    }
+    vm.rawContext.pointee.current = savedCurrent
+    guard let ui = uiOpt else { return }
 
     vm.define("CLEAR", doc: "( -- ) Clear canvas nodes and containers", in: ui) { _ in
         MainActor.assumeIsolated { store.clear() }
