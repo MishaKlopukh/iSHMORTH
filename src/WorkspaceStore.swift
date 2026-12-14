@@ -157,6 +157,26 @@ final class WorkspaceStore: ObservableObject {
         createFile(named: "\(base)-copy.sth", initialContent: file.content)
     }
 
+    func importFile(from sourceURL: URL) throws {
+        let accessed = sourceURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                sourceURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let standardizedSource = sourceURL.standardizedFileURL
+        if let existing = files.first(where: { $0.url.standardizedFileURL == standardizedSource }) {
+            let reloaded = try String(contentsOf: existing.url, encoding: .utf8)
+            updateContent(reloaded, for: existing.id)
+            activeFileID = existing.id
+            return
+        }
+
+        let content = try String(contentsOf: sourceURL, encoding: .utf8)
+        createFile(named: sourceURL.lastPathComponent, initialContent: content)
+    }
+
     func deleteFile(id: UUID) {
         guard files.count > 1,
               let index = files.firstIndex(where: { $0.id == id }) else {

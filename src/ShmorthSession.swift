@@ -42,6 +42,7 @@ final class ShmorthSession: ObservableObject {
         do {
             let newVM = try ShmorthVM(registerBuiltins: true)
             registerWorkspaceInclude(on: newVM)
+            registerShmorthNotificationPrimitives(on: newVM)
             registerShmorthUIPrimitives(on: newVM, store: uiStore) { [weak self] code in
                 self?.evaluate(code)
             }

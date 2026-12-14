@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct EditorWorkspaceView: View {
     @ObservedObject var session: ShmorthSession
@@ -10,6 +11,8 @@ struct EditorWorkspaceView: View {
 
     @State private var showNewFileAlert = false
     @State private var newFileName = ""
+    @State private var showFileImporter = false
+    @State private var importErrorMessage: String?
     @State private var renamingFile: WorkspaceFile?
     @State private var renameText = ""
 
@@ -110,6 +113,34 @@ struct EditorWorkspaceView: View {
                 renameText = ""
             }
         }
+        .fileImporter(
+            isPresented: $showFileImporter,
+            allowedContentTypes: [.plainText, .text, .data],
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                for url in urls {
+                    do {
+                        try workspace.importFile(from: url)
+                    } catch {
+                        importErrorMessage = "Could not open \(url.lastPathComponent): \(error.localizedDescription)"
+                    }
+                }
+            case .failure(let error):
+                importErrorMessage = error.localizedDescription
+            }
+        }
+        .alert("Open File Failed", isPresented: Binding(
+            get: { importErrorMessage != nil },
+            set: { if !$0 { importErrorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {
+                importErrorMessage = nil
+            }
+        } message: {
+            Text(importErrorMessage ?? "")
+        }
     }
 
     private var fileTabBar: some View {
@@ -165,12 +196,22 @@ struct EditorWorkspaceView: View {
                 .frame(height: 20)
 
             Button {
+                showFileImporter = true
+            } label: {
+                Image(systemName: "folder")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+            }
+            .accessibilityLabel("Open File")
+
+            Button {
                 newFileName = ""
                 showNewFileAlert = true
             } label: {
                 Image(systemName: "plus")
                     .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 8)
             }
             .accessibilityLabel("New File")
