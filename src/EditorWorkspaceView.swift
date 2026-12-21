@@ -11,10 +11,23 @@ struct EditorWorkspaceView: View {
 
     @State private var showNewFileAlert = false
     @State private var newFileName = ""
+    @State private var targetFolderForNewItem = ""
+    @State private var showNewFolderAlert = false
+    @State private var newFolderName = ""
+    @State private var showExplorer = true
+    @State private var expandedFolders: Set<String> = []
     @State private var showFileImporter = false
     @State private var importErrorMessage: String?
     @State private var renamingFile: WorkspaceFile?
     @State private var renameText = ""
+    @State private var showSearchBar = false
+    @State private var showReplaceRow = false
+    @State private var searchQuery = ""
+    @State private var replaceText = ""
+    @State private var matchCase = false
+    @State private var activeMatchIndex = 0
+    @State private var showTraceback = false
+    @State private var pendingJump: EditorJumpRequest?
     @Environment(\.openWindow) private var openWindow
 
     private var activeFile: WorkspaceFile? {
@@ -46,51 +59,112 @@ struct EditorWorkspaceView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            fileTabBar
-            Divider()
-            editorToolbar
-            Divider()
-
-            if let file = activeFile {
-                ShmorthCodeEditor(
-                    text: Binding(
-                        get: { file.content },
-                        set: { workspace.updateContent($0, for: file.id) }
-                    ),
-                    knownWords: session.knownWords,
-                    cursorInfo: $cursorInfo,
-                    pendingInsertion: $pendingInsertion,
-                    onLookupDoc: onLookupDoc
-                )
-                .background(Color(uiColor: .systemBackground))
-            } else {
-                Spacer()
-                Text("No file selected")
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
-
-            if !completions.isEmpty {
+        HStack(spacing: 0) {
+            if showExplorer {
+                fileExplorerSidebar
+                    .frame(width: 220)
                 Divider()
-                autocompleteBar
             }
 
-            if let status = session.lastRunStatus {
+            VStack(spacing: 0) {
+                fileTabBar
                 Divider()
-                runStatusBar(status)
+                editorToolbar
+                if showSearchBar, let file = activeFile {
+                    Divider()
+                    findReplaceBar(for: file)
+                }
+                Divider()
+
+                if let file = activeFile {
+                    let matches = showSearchBar ? findRanges(in: file.content) : []
+                    let clampedIdx: Int? = matches.isEmpty ? nil : min(activeMatchIndex, matches.count - 1)
+                    ShmorthCodeEditor(
+                        text: Binding(
+                            get: { file.content },
+                            set: { workspace.updateContent($0, for: file.id) }
+                        ),
+                        knownWords: session.knownWords,
+                        cursorInfo: $cursorInfo,
+                        pendingInsertion: $pendingInsertion,
+                        pendingJump: pendingJump,
+                        searchMatches: matches,
+                        activeSearchIndex: clampedIdx,
+                        onLookupDoc: onLookupDoc,
+                        onToggleFind: {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                showSearchBar.toggle()
+                            }
+                        },
+                        onRun: {
+                            session.runFile(file, resetBeforeRun: false)
+                        },
+                        onCloseTab: {
+                            workspace.closeTab(id: file.id)
+                        }
+                    )
+                    .background(Color(uiColor: .systemBackground))
+                } else {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary)
+                        Text("No open tabs")
+                            .font(.headline)
+                            .foregroundColor(.secondary)
+                        Text("Select a file from Explorer or press + to create one.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                }
+
+                if !completions.isEmpty {
+                    Divider()
+                    autocompleteBar
+                }
+
+                if let status = session.lastRunStatus {
+                    Divider()
+                    runStatusBar(status)
+                }
             }
+        }
+        .alert("New Folder", isPresented: $showNewFolderAlert) {
+            TextField("folder-name", text: $newFolderName)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Create") {
+                workspace.createFolder(named: newFolderName, in: targetFolderForNewItem)
+                if !targetFolderForNewItem.isEmpty {
+                    expandedFolders.insert(targetFolderForNewItem)
+                }
+                newFolderName = ""
+                targetFolderForNewItem = ""
+            }
+            Button("Cancel", role: .cancel) {
+                newFolderName = ""
+                targetFolderForNewItem = ""
+            }
+        } message: {
+            Text("Enter a name for the new folder.")
         }
         .alert("New File", isPresented: $showNewFileAlert) {
             TextField("filename.sth", text: $newFileName)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Create") {
-                workspace.createFile(named: newFileName)
+                workspace.createFile(named: newFileName, in: targetFolderForNewItem)
+                if !targetFolderForNewItem.isEmpty {
+                    expandedFolders.insert(targetFolderForNewItem)
+                }
                 newFileName = ""
+                targetFolderForNewItem = ""
             }
             Button("Cancel", role: .cancel) {
                 newFileName = ""
+                targetFolderForNewItem = ""
             }
         } message: {
             Text("Enter a name for the new .sth file.")
@@ -144,45 +218,256 @@ struct EditorWorkspaceView: View {
         }
     }
 
+    private var fileExplorerSidebar: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text("EXPLORER")
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button {
+                    targetFolderForNewItem = ""
+                    newFileName = ""
+                    showNewFileAlert = true
+                } label: {
+                    Image(systemName: "doc.badge.plus")
+                        .font(.caption)
+                }
+                .accessibilityLabel("New File")
+
+                Button {
+                    targetFolderForNewItem = ""
+                    newFolderName = ""
+                    showNewFolderAlert = true
+                } label: {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.caption)
+                }
+                .accessibilityLabel("New Folder")
+
+                Button {
+                    workspace.loadFromDisk()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption)
+                }
+                .accessibilityLabel("Refresh Workspace")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Color(uiColor: .secondarySystemBackground))
+
+            Divider()
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    explorerRows(in: "", depth: 0)
+                }
+                .padding(.vertical, 6)
+                .padding(.horizontal, 6)
+            }
+        }
+        .background(Color(uiColor: .secondarySystemBackground).opacity(0.5))
+    }
+
+    private func childFolders(in parent: String) -> [String] {
+        workspace.folders.filter { folder in
+            let dir = (folder as NSString).deletingLastPathComponent
+            let norm = dir == "." ? "" : dir
+            return norm == parent
+        }
+    }
+
+    private func explorerRows(in folder: String, depth: Int) -> AnyView {
+        let subFolders = childFolders(in: folder)
+        let folderFiles = workspace.files.filter { $0.folderPath == folder }
+        return AnyView(
+            Group {
+                ForEach(subFolders, id: \.self) { sub in
+                    let isExpanded = expandedFolders.contains(sub)
+                    let displayName = (sub as NSString).lastPathComponent
+                    Button {
+                        if isExpanded {
+                            expandedFolders.remove(sub)
+                        } else {
+                            expandedFolders.insert(sub)
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundColor(.secondary)
+                                .frame(width: 10)
+                            Image(systemName: isExpanded ? "folder.fill" : "folder")
+                                .font(.caption)
+                                .foregroundColor(.accentColor)
+                            Text(displayName)
+                                .font(.system(.caption, design: .monospaced))
+                                .lineLimit(1)
+                            Spacer()
+                        }
+                        .padding(.leading, CGFloat(depth) * 12 + 4)
+                        .padding(.vertical, 5)
+                        .padding(.trailing, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            targetFolderForNewItem = sub
+                            newFileName = ""
+                            showNewFileAlert = true
+                        } label: {
+                            Label("New File Here", systemImage: "doc.badge.plus")
+                        }
+                        Button {
+                            targetFolderForNewItem = sub
+                            newFolderName = ""
+                            showNewFolderAlert = true
+                        } label: {
+                            Label("New Subfolder", systemImage: "folder.badge.plus")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            workspace.deleteFolder(relativePath: sub)
+                        } label: {
+                            Label("Delete Folder", systemImage: "trash")
+                        }
+                    }
+
+                    if isExpanded {
+                        explorerRows(in: sub, depth: depth + 1)
+                    }
+                }
+
+                ForEach(folderFiles) { file in
+                    let isActive = file.id == activeFile?.id
+                    Button {
+                        workspace.openFile(id: file.id)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Spacer().frame(width: 10)
+                            Image(systemName: "doc.text")
+                                .font(.caption2)
+                                .foregroundColor(isActive ? .accentColor : .secondary)
+                            Text(file.name)
+                                .font(.system(.caption, design: .monospaced).weight(isActive ? .semibold : .regular))
+                                .lineLimit(1)
+                            Spacer()
+                        }
+                        .padding(.leading, CGFloat(depth) * 12 + 4)
+                        .padding(.vertical, 5)
+                        .padding(.trailing, 4)
+                        .background(isActive ? Color.accentColor.opacity(0.16) : Color.clear)
+                        .foregroundColor(isActive ? .accentColor : .primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            workspace.openFile(id: file.id)
+                        } label: {
+                            Label("Open in Tab", systemImage: "arrow.up.right.square")
+                        }
+                        Button {
+                            renameText = file.name
+                            renamingFile = file
+                        } label: {
+                            Label("Rename", systemImage: "pencil")
+                        }
+                        Button {
+                            workspace.duplicateFile(id: file.id)
+                        } label: {
+                            Label("Duplicate", systemImage: "plus.square.on.square")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            workspace.deleteFile(id: file.id)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+        )
+    }
+
     private var fileTabBar: some View {
         HStack(spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    showExplorer.toggle()
+                }
+            } label: {
+                Image(systemName: "sidebar.left")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(showExplorer ? .accentColor : .secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+            }
+            .accessibilityLabel("Toggle Explorer")
+
+            Divider()
+                .frame(height: 20)
+
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(workspace.files) { file in
+                HStack(spacing: 4) {
+                    ForEach(workspace.openFiles) { file in
                         let isActive = file.id == activeFile?.id
-                        Button {
-                            workspace.activeFileID = file.id
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "doc.text")
-                                    .font(.caption2)
-                                Text(file.name)
-                                    .font(.system(.caption, design: .monospaced).weight(isActive ? .semibold : .regular))
+                        HStack(spacing: 4) {
+                            Button {
+                                workspace.activeFileID = file.id
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "doc.text")
+                                        .font(.caption2)
+                                    Text(file.name)
+                                        .font(.system(.caption, design: .monospaced).weight(isActive ? .semibold : .regular))
+                                }
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(isActive ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1))
-                            .foregroundColor(isActive ? .accentColor : .primary)
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .buttonStyle(.plain)
+
+                            Button {
+                                workspace.closeTab(id: file.id)
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundColor(.secondary)
+                                    .padding(3)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Close \(file.name)")
                         }
-                        .buttonStyle(.plain)
+                        .padding(.leading, 10)
+                        .padding(.trailing, 5)
+                        .padding(.vertical, 5)
+                        .background(isActive ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1))
+                        .foregroundColor(isActive ? .accentColor : .primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .contextMenu {
                             Button {
-                    try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
-                    if UIApplication.shared.supportsMultipleScenes {
-                        openWindow(id: "standalone-app", value: file.name)
-                    } else {
-                        ShmorthLaunchRouter.shared.launchStandalone(filename: file.name)
-                    }
-                } label: {
-                    Image(systemName: "macwindow.badge.plus")
-                        .font(.caption.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Launch in App Window")
-
-                ShareLink(item: file.url) {
+                                workspace.closeTab(id: file.id)
+                            } label: {
+                                Label("Close Tab", systemImage: "xmark")
+                            }
+                            Button {
+                                workspace.closeOtherTabs(keeping: file.id)
+                            } label: {
+                                Label("Close Other Tabs", systemImage: "xmark.square")
+                            }
+                            Divider()
+                            Button {
+                                try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
+                                if UIApplication.shared.supportsMultipleScenes {
+                                    openWindow(id: "standalone-app", value: file.relativePath)
+                                } else {
+                                    ShmorthLaunchRouter.shared.launchStandalone(filename: file.relativePath)
+                                }
+                            } label: {
+                                Label("Launch in App Window", systemImage: "macwindow.badge.plus")
+                            }
+                            ShareLink(item: file.url) {
                                 Label("Share", systemImage: "square.and.arrow.up")
                             }
                             Button {
@@ -191,23 +476,10 @@ struct EditorWorkspaceView: View {
                             } label: {
                                 Label("Rename", systemImage: "pencil")
                             }
-                            Button {
-                                workspace.duplicateFile(id: file.id)
-                            } label: {
-                                Label("Duplicate", systemImage: "plus.square.on.square")
-                            }
-                            if workspace.files.count > 1 {
-                                Divider()
-                                Button(role: .destructive) {
-                                    workspace.deleteFile(id: file.id)
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
                         }
                     }
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 8)
                 .padding(.vertical, 6)
             }
 
@@ -280,7 +552,19 @@ struct EditorWorkspaceView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .accessibilityLabel("Share File")
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showSearchBar.toggle()
+                    }
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .tint(showSearchBar ? .accentColor : .secondary)
+                .controlSize(.small)
+                .accessibilityLabel("Find and Replace")
             }
 
             Spacer()
@@ -288,6 +572,143 @@ struct EditorWorkspaceView: View {
             Text("Ln \(cursorInfo.line), Col \(cursorInfo.column)")
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundColor(.secondary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color(uiColor: .secondarySystemBackground))
+    }
+
+    private func findRanges(in content: String) -> [NSRange] {
+        guard !searchQuery.isEmpty else { return [] }
+        let nsText = content as NSString
+        let options: NSString.CompareOptions = matchCase ? [] : [.caseInsensitive]
+        var ranges: [NSRange] = []
+        var searchRange = NSRange(location: 0, length: nsText.length)
+        while searchRange.location < nsText.length {
+            let found = nsText.range(of: searchQuery, options: options, range: searchRange)
+            if found.location == NSNotFound { break }
+            ranges.append(found)
+            let nextLoc = found.location + max(1, found.length)
+            searchRange = NSRange(location: nextLoc, length: nsText.length - nextLoc)
+        }
+        return ranges
+    }
+
+    private func replaceActive(in file: WorkspaceFile, matches: [NSRange]) {
+        guard !matches.isEmpty else { return }
+        let idx = min(activeMatchIndex, matches.count - 1)
+        let nsText = file.content as NSString
+        let updated = nsText.replacingCharacters(in: matches[idx], with: replaceText)
+        workspace.updateContent(updated, for: file.id)
+        if activeMatchIndex >= max(0, matches.count - 1) {
+            activeMatchIndex = 0
+        }
+    }
+
+    private func replaceAll(in file: WorkspaceFile) {
+        guard !searchQuery.isEmpty else { return }
+        let options: String.CompareOptions = matchCase ? [] : [.caseInsensitive]
+        let updated = file.content.replacingOccurrences(of: searchQuery, with: replaceText, options: options)
+        workspace.updateContent(updated, for: file.id)
+        activeMatchIndex = 0
+    }
+
+    private func findReplaceBar(for file: WorkspaceFile) -> some View {
+        let matches = findRanges(in: file.content)
+        let count = matches.count
+        let displayIdx = count == 0 ? 0 : (min(activeMatchIndex, count - 1) + 1)
+
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        showReplaceRow.toggle()
+                    }
+                } label: {
+                    Image(systemName: showReplaceRow ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.secondary)
+                        .frame(width: 20, height: 24)
+                }
+                .accessibilityLabel("Toggle Replace")
+
+                TextField("Find...", text: $searchQuery)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(.caption, design: .monospaced))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onChange(of: searchQuery) { _ in
+                        activeMatchIndex = 0
+                    }
+
+                Text(searchQuery.isEmpty ? "" : "\(displayIdx)/\(count)")
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundColor(count == 0 && !searchQuery.isEmpty ? .red : .secondary)
+                    .frame(minWidth: 42, alignment: .trailing)
+
+                Button {
+                    guard count > 0 else { return }
+                    activeMatchIndex = (activeMatchIndex - 1 + count) % count
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .disabled(count == 0)
+                .accessibilityLabel("Previous Match")
+
+                Button {
+                    guard count > 0 else { return }
+                    activeMatchIndex = (activeMatchIndex + 1) % count
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .disabled(count == 0)
+                .accessibilityLabel("Next Match")
+
+                Toggle("Aa", isOn: $matchCase)
+                    .toggleStyle(.button)
+                    .controlSize(.mini)
+                    .accessibilityLabel("Match Case")
+
+                Button {
+                    showSearchBar = false
+                    showReplaceRow = false
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            if showReplaceRow {
+                HStack(spacing: 8) {
+                    Spacer().frame(width: 20)
+
+                    TextField("Replace with...", text: $replaceText)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(.caption, design: .monospaced))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    Button("Replace") {
+                        replaceActive(in: file, matches: matches)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .disabled(count == 0)
+
+                    Button("All") {
+                        replaceAll(in: file)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.mini)
+                    .disabled(count == 0)
+                }
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -331,19 +752,106 @@ struct EditorWorkspaceView: View {
         .background(Color(uiColor: .secondarySystemBackground))
     }
 
+    private func jumpToError(_ err: ShmorthErrorInfo) {
+        if let filePath = err.file,
+           let target = workspace.files.first(where: {
+               $0.relativePath == filePath || $0.name == filePath
+           }) {
+            workspace.openFile(id: target.id)
+        }
+        if let line = err.line {
+            DispatchQueue.main.async {
+                pendingJump = EditorJumpRequest(line: line)
+            }
+        }
+    }
+
     private func runStatusBar(_ status: (text: String, isError: Bool)) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: status.isError ? "exclamationmark.triangle.fill" : "terminal")
-                .font(.caption)
-                .foregroundColor(status.isError ? .red : .green)
-            Text(status.text.replacingOccurrences(of: "\n", with: " "))
-                .font(.system(.caption, design: .monospaced))
-                .foregroundColor(status.isError ? .red : .primary)
-                .lineLimit(2)
-            Spacer()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: status.isError ? "exclamationmark.triangle.fill" : "terminal")
+                    .font(.caption)
+                    .foregroundColor(status.isError ? .red : .green)
+                Text(status.text.replacingOccurrences(of: "\n", with: " "))
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundColor(status.isError ? .red : .primary)
+                    .lineLimit(2)
+                Spacer()
+                if status.isError, let err = session.lastError {
+                    if err.file != nil || err.line != nil {
+                        let label: String = {
+                            let name = err.file.map { ($0 as NSString).lastPathComponent } ?? ""
+                            if !name.isEmpty, let l = err.line { return "\(name):\(l)" }
+                            if !name.isEmpty { return name }
+                            if let l = err.line { return "Ln \(l)" }
+                            return ""
+                        }()
+                        Button {
+                            jumpToError(err)
+                        } label: {
+                            Text(label)
+                                .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Color.red.opacity(0.2))
+                                .foregroundColor(.red)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Jump to \(label)")
+                    }
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            showTraceback.toggle()
+                        }
+                    } label: {
+                        Image(systemName: showTraceback ? "chevron.down" : "chevron.up")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(.red)
+                    }
+                    .accessibilityLabel("Toggle Traceback")
+                }
+            }
+
+            if status.isError, showTraceback, let err = session.lastError {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let hint = err.hint {
+                        Text("Hint: \(hint)")
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundColor(.orange)
+                    }
+                    if !err.traceback.isEmpty {
+                        Text("Traceback (most recent call first):")
+                            .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                            .foregroundColor(.secondary)
+                        ForEach(Array(err.traceback.enumerated()), id: \.offset) { idx, frame in
+                            Text("  #\(idx) \(frame)")
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundColor(.primary)
+                        }
+                    }
+                    let stackText = err.stackSnapshot.isEmpty
+                        ? "<empty>"
+                        : err.stackSnapshot.map(session.formatCell).joined(separator: " ")
+                    Text("Stack: [\(stackText)]")
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundColor(.secondary)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .systemBackground).opacity(0.75))
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background(status.isError ? Color.red.opacity(0.1) : Color(uiColor: .secondarySystemBackground))
+        .onTapGesture {
+            if status.isError, session.lastError != nil {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    showTraceback.toggle()
+                }
+            }
+        }
     }
 }

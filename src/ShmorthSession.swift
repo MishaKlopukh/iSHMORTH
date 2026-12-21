@@ -14,6 +14,16 @@ struct TranscriptEntry: Identifiable, Equatable {
     let text: String
 }
 
+struct ShmorthErrorInfo: Equatable {
+    let message: String
+    let file: String?
+    let line: Int?
+    let token: String
+    let traceback: [String]
+    let stackSnapshot: [Int64]
+    let hint: String?
+}
+
 @MainActor
 final class ShmorthSession: ObservableObject {
     @Published private(set) var entries: [TranscriptEntry] = []
@@ -23,9 +33,12 @@ final class ShmorthSession: ObservableObject {
     @Published private(set) var trace = false
     @Published private(set) var history: [String] = []
     @Published private(set) var lastRunStatus: (text: String, isError: Bool)?
+    @Published private(set) var lastError: ShmorthErrorInfo?
     @Published private(set) var knownWords: Set<String> = []
     @Published private(set) var completionWords: [DocWord] = []
     @Published var editorText: String = ""
+    private var currentSourceFile: String?
+    private var lastErrorFile: String?
 
     let uiStore = ShmorthUIStore()
     let drawStore = ShmorthDrawStore()
@@ -124,6 +137,7 @@ final class ShmorthSession: ObservableObject {
             }
             registerShmorthCanvasPrimitives(on: newVM, store: drawStore)
             try newVM.eval("VOCABULARY USER ALSO USER DEFINITIONS")
+            newVM.rawContext.pointee.walkback = 1
             vm = newVM
             syncState(from: newVM)
             entries = [
@@ -143,7 +157,7 @@ final class ShmorthSession: ObservableObject {
         }
     }
 
-    func evaluate(_ rawInput: String, displayInput: String? = nil) {
+    func evaluate(_ rawInput: String, displayInput: String? = nil, sourceFile: String? = nil) {
         let trimmed = rawInput.straightQuotes.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -151,6 +165,12 @@ final class ShmorthSession: ObservableObject {
             entries.append(TranscriptEntry(kind: .error, text: "VM is not initialized."))
             return
         }
+
+        let prevSourceFile = currentSourceFile
+        if let sourceFile {
+            currentSourceFile = sourceFile
+        }
+        defer { currentSourceFile = prevSourceFile }
 
         let wasCompiling = vm.isCompiling
         let shownText = displayInput ?? trimmed
@@ -160,6 +180,10 @@ final class ShmorthSession: ObservableObject {
         }
 
         do {
+            lastError = nil
+            lastErrorFile = nil
+            vm.rawContext.pointee.walkback = 1
+            vm.rawContext.pointee.wb_len = 0
             let output = try vm.evalCapturingOutput(trimmed)
             let cleaned = output.trimmingCharacters(in: .newlines)
             if !cleaned.isEmpty {
@@ -169,21 +193,20 @@ final class ShmorthSession: ObservableObject {
                 lastRunStatus = ("ok (stack: \(vm.stackDepth))", false)
             }
         } catch let error as ShmorthError {
-            let detail: String
-            if error == .undefinedWord, !vm.currentToken.isEmpty {
-                detail = "Undefined word '\(vm.currentToken)'"
-            } else {
-                detail = error.description
-            }
-            let msg = "Error: \(detail)"
+            let errInfo = buildErrorInfo(error: error, vm: vm)
+            lastError = errInfo
+            let msg = formatErrorTranscript(errInfo)
             entries.append(TranscriptEntry(kind: .error, text: msg))
-            lastRunStatus = (msg, true)
+            let shortLine = errInfo.line.map { "Line \($0): " } ?? ""
+            lastRunStatus = ("\(shortLine)\(errInfo.message)", true)
             vm.resetState()
+            vm.rawContext.pointee.walkback = 1
         } catch {
             let msg = "Error: \(error.localizedDescription)"
             entries.append(TranscriptEntry(kind: .error, text: msg))
             lastRunStatus = (msg, true)
             vm.resetState()
+            vm.rawContext.pointee.walkback = 1
         }
 
         syncState(from: vm)
@@ -197,9 +220,9 @@ final class ShmorthSession: ObservableObject {
         _ = try? vm?.evalCapturingOutput("1 WALKBACK")
         let display = "INCLUDE \(file.name)"
         if file.name.rangeOfCharacter(from: .whitespacesAndNewlines) == nil {
-            evaluate("ALSO FILEIO INCLUDE \(file.name)", displayInput: display)
+            evaluate("ALSO FILEIO INCLUDE \(file.relativePath)", displayInput: display, sourceFile: file.relativePath)
         } else {
-            evaluate(file.content, displayInput: display)
+            evaluate(file.content, displayInput: display, sourceFile: file.relativePath)
         }
     }
 
@@ -283,6 +306,85 @@ final class ShmorthSession: ObservableObject {
         }
     }
 
+    private func buildErrorInfo(error: ShmorthError, vm: ShmorthVM) -> ShmorthErrorInfo {
+        let ctx = vm.rawContext.pointee
+        let line: Int? = ctx.err_line > 0 ? Int(ctx.err_line) : nil
+        let token = vm.currentToken
+        var hint: String? = nil
+        let message: String
+
+        if error == .undefinedWord, !token.isEmpty {
+            let matches = findVocabularies(containing: token, in: vm)
+            message = "Undefined word '\(token)'"
+            if !matches.isEmpty {
+                let list = matches.joined(separator: ", ")
+                let suggestion = matches.count == 1 ? "ALSO \(matches[0])" : "ALSO <vocab>"
+                hint = "Found in [\(list)]. Try: \(suggestion)"
+            }
+        } else {
+            message = error.description
+        }
+
+        // Capture return-stack walkback frames from innermost (most recent) to outermost
+        var frames = vm.walkbackNames()
+        if frames.isEmpty, ctx.state != 0,
+           let current = ctx.current,
+           let head = current.pointee.head,
+           let namePtr = head.pointee.name {
+            frames.append("compiling \(String(cString: namePtr))")
+        }
+
+        return ShmorthErrorInfo(
+            message: message,
+            file: lastErrorFile ?? currentSourceFile,
+            line: line,
+            token: token,
+            traceback: frames,
+            stackSnapshot: vm.stack,
+            hint: hint
+        )
+    }
+
+    private func formatErrorTranscript(_ info: ShmorthErrorInfo) -> String {
+        var lines: [String] = []
+        let loc: String
+        switch (info.file, info.line) {
+        case (let f?, let l?): loc = " (\(f):\(l))"
+        case (let f?, nil):    loc = " (\(f))"
+        case (nil, let l?):    loc = " (line \(l))"
+        case (nil, nil):       loc = ""
+        }
+        lines.append("Error\(loc): \(info.message)")
+        if let hint = info.hint {
+            lines.append("  Hint: \(hint)")
+        }
+        if !info.traceback.isEmpty {
+            lines.append("  Traceback (most recent call first):")
+            for (idx, frame) in info.traceback.enumerated() {
+                lines.append("    #\(idx) \(frame)")
+            }
+        }
+        let stackStr = info.stackSnapshot.isEmpty
+            ? "<empty>"
+            : info.stackSnapshot.map(formatCell).joined(separator: " ")
+        lines.append("  Stack: [\(stackStr)]")
+        return lines.joined(separator: "\n")
+    }
+
+    private func findVocabularies(containing token: String, in vm: ShmorthVM) -> [String] {
+        let upper = token.uppercased()
+        var found: [String] = []
+        for vocab in vm.vocabularies {
+            guard let vocabName = vocab.name else { continue }
+            if vocab.words().contains(where: { ($0.name?.uppercased() ?? "") == upper }) {
+                if !found.contains(vocabName) {
+                    found.append(vocabName)
+                }
+            }
+        }
+        return found
+    }
+
     private static func parseDocstring(_ raw: String?) -> (stackEffect: String?, summary: String) {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return (nil, "No documentation")
@@ -299,13 +401,15 @@ final class ShmorthSession: ObservableObject {
     private func registerWorkspaceInclude(on vm: ShmorthVM) {
         guard let fileio = vm.vocab(named: "FILEIO") else { return }
         let baseURL = workspaceURL
-        vm.define("INCLUDE", doc: "( \"filename\" -- ) Load and evaluate file", in: fileio) { vm in
+        vm.define("INCLUDE", doc: "( \"filename\" -- ) Load and evaluate file", in: fileio) { [weak self] vm in
             guard let filename = vm.nextToken(), !filename.isEmpty else {
                 throw ShmorthError.syntax
             }
             let targetURL: URL
+            let displayName: String
             if filename.hasPrefix("/") {
                 targetURL = URL(fileURLWithPath: filename)
+                displayName = targetURL.lastPathComponent
             } else {
                 let candidate = baseURL.appendingPathComponent(filename)
                 if FileManager.default.fileExists(atPath: candidate.path) {
@@ -313,8 +417,25 @@ final class ShmorthSession: ObservableObject {
                 } else {
                     targetURL = URL(fileURLWithPath: filename)
                 }
+                displayName = filename
             }
-            try vm.load(url: targetURL)
+            let prevFile = MainActor.assumeIsolated { () -> String? in
+                let prev = self?.currentSourceFile
+                self?.currentSourceFile = displayName
+                return prev
+            }
+            do {
+                try vm.load(url: targetURL)
+                MainActor.assumeIsolated { self?.currentSourceFile = prevFile }
+            } catch {
+                MainActor.assumeIsolated {
+                    if self?.lastErrorFile == nil {
+                        self?.lastErrorFile = displayName
+                    }
+                    self?.currentSourceFile = prevFile
+                }
+                throw error
+            }
         }
     }
 

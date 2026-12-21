@@ -542,6 +542,23 @@ public final class ShmorthVM {
         guard let cStr = shm_scan(rawContext, CChar(ascii)) else { return "" }
         return String(cString: cStr)
     }
+
+    /// Returns the active walkback call-stack word names, innermost first.
+    public func walkbackNames() -> [String] {
+        var ctx = rawContext.pointee
+        let wbCount = max(0, min(64, Int(ctx.wb_len)))
+        guard wbCount > 0 else { return [] }
+        var frames: [String] = []
+        withUnsafePointer(to: &ctx.wb) { tuplePtr in
+            let base = UnsafeRawPointer(tuplePtr).assumingMemoryBound(to: UnsafeMutablePointer<word>?.self)
+            for idx in stride(from: wbCount - 1, through: 0, by: -1) {
+                if let wPtr = base[idx], let namePtr = wPtr.pointee.name {
+                    frames.append(String(cString: namePtr))
+                }
+            }
+        }
+        return frames
+    }
 }
 
 private final class SwiftPrimitiveBox {

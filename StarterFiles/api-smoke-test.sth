@@ -1,64 +1,77 @@
-\ API Smoke Test — verifies all new iOS, App, Sensors, OBJC, CANVAS, and UI vocabularies
+\ api-smoke-test.sth - Verifies iOS, App, Sensors, OBJC, CANVAS, and UI vocabularies
+ALSO STRING ALSO FLOAT
 
-ALSO STRING
+CREATE buf 256 ALLOT
 
-"=== DEVICE ===" . CR
+: SAY ( cstr -- ) TYPE CR ;
+
+S" === DEVICE ===" SAY
 ALSO DEVICE
-DEVICE NAME . CR
-DEVICE MODEL . CR
-DEVICE OS-NAME . CR
-DEVICE OS-VERSION . CR
-DEVICE CPUS . CR
+NAME SAY
+MODEL SAY
+OS-NAME SAY
+OS-VERSION SAY
+CPUS S" Active CPUs: %lld" buf STRFORM SAY
+PREVIOUS
 
-"=== APP ===" . CR
+S" === APP ===" SAY
 ALSO APP
-APP BUNDLE-ID . CR
-APP VERSION . CR
-APP BUILD . CR
+BUNDLE-ID SAY
+VERSION SAY
+BUILD SAY
+PREVIOUS
 
-"=== DEFAULTS ===" . CR
+S" === DEFAULTS ===" SAY
 ALSO DEFAULTS
-"__smoke_key__" "ok" DEFAULTS SET-STR
-"__smoke_key__" DEFAULTS GET-STR . CR
-"__smoke_key__" DEFAULTS REMOVE
+S" __smoke_key__" S" ok" SET-STR
+S" __smoke_key__" GET-STR SAY
+S" __smoke_key__" REMOVE
+PREVIOUS
 
-"=== KEYCHAIN ===" . CR
+S" === KEYCHAIN ===" SAY
 ALSO KEYCHAIN
-"__smoke_kc__" "secret" KEYCHAIN SET DROP
-"__smoke_kc__" KEYCHAIN GET . CR
-"__smoke_kc__" KEYCHAIN DELETE DROP
+S" __smoke_kc__" S" secret" SET DROP
+S" __smoke_kc__" GET SAY
+S" __smoke_kc__" DELETE DROP
+PREVIOUS
 
-"=== SQLITE ===" . CR
+S" === SQLITE ===" SAY
 ALSO SQLITE
-":memory:" SQLITE OPEN DROP
-"CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)" SQLITE EXEC DROP
-"INSERT INTO t (name) VALUES ('shmorth')" SQLITE EXEC DROP
-"SELECT id, name FROM t" SQLITE QUERY . CR
-SQLITE CLOSE
+S" :memory:" OPEN DROP
+S" CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)" EXEC DROP
+S" INSERT INTO t (name) VALUES ('shmorth')" EXEC DROP
+S" SELECT id, name FROM t" QUERY SAY
+CLOSE
+PREVIOUS
 
-"=== OBJC ===" . CR
+S" === OBJC ===" SAY
 ALSO OBJC
-"UIDevice" OBJC CLASS
-"currentDevice" OBJC SEND0
-"model" OBJC SEND0
-OBJC NS->STR . CR
-OBJC CLEAR
+S" UIDevice" CLASS
+S" currentDevice" SEND0
+S" model" SEND0
+NS->STR SAY
+CLEAR
+PREVIOUS
 
-"=== TIMER ===" . CR
+S" === TIMER ===" SAY
+: ON-TIMER ( -- ) S" timer ok" TYPE CR ;
 ALSO TIMER
-1.0 "\"timer ok\" ." TIMER AFTER DROP
-"Active timers: " TIMER COUNT 0 N>STR + . CR
+1 S>F S" ON-TIMER" AFTER DROP
+COUNT S" Active timers: %lld" buf STRFORM SAY
+PREVIOUS
 
-"=== CANVAS ===" . CR
-ALSO CANVAS
-CANVAS CLEAR
-"Smoke Test Canvas" CANVAS TITLE
-20.0 20.0 160.0 90.0 "teal" CANVAS FILL-RECT
-100.0 65.0 30.0 "yellow" CANVAS FILL-CIRCLE
-25.0 130.0 "Shmorth 2D" "primary" 18.0 CANVAS TEXT
-
-"=== AUTH ===" . CR
+S" === AUTH ===" SAY
 ALSO AUTH
-"Biometry type: " AUTH BIOMETRY-TYPE 0 N>STR + . CR
+BIOMETRY-TYPE S" Biometry type: %lld" buf STRFORM SAY
+PREVIOUS
 
-"=== DONE ===" . CR
+S" === CANVAS ===" SAY
+ALSO CANVAS
+CLEAR
+S" Smoke Test Canvas" TITLE
+20 S>F 20 S>F 160 S>F 90 S>F S" teal" FILL-RECT
+100 S>F 65 S>F 30 S>F S" yellow" FILL-CIRCLE
+25 S>F 130 S>F S" Shmorth 2D" S" primary" 18 S>F TEXT
+PREVIOUS
+
+S" === DONE ===" SAY

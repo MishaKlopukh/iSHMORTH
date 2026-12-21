@@ -3,13 +3,21 @@ import Foundation
 struct WorkspaceFile: Identifiable, Equatable {
     let id: UUID
     var name: String
+    var relativePath: String
     var content: String
     var url: URL
+
+    var folderPath: String {
+        let dir = (relativePath as NSString).deletingLastPathComponent
+        return dir == "." ? "" : dir
+    }
 }
 
 @MainActor
 final class WorkspaceStore: ObservableObject {
     @Published private(set) var files: [WorkspaceFile] = []
+    @Published private(set) var folders: [String] = []
+    @Published var openFileIDs: [UUID] = []
     @Published var activeFileID: UUID?
 
     static var defaultWorkspaceURL: URL {
@@ -17,7 +25,7 @@ final class WorkspaceStore: ObservableObject {
             ?? FileManager.default.temporaryDirectory
     }
 
-    private let workspaceURL: URL
+    let workspaceURL: URL
 
     init(workspaceURL: URL = WorkspaceStore.defaultWorkspaceURL) {
         self.workspaceURL = workspaceURL
@@ -25,8 +33,38 @@ final class WorkspaceStore: ObservableObject {
     }
 
     var activeFile: WorkspaceFile? {
-        guard let activeFileID else { return files.first }
-        return files.first { $0.id == activeFileID } ?? files.first
+        guard let activeFileID else { return openFiles.first }
+        return files.first { $0.id == activeFileID } ?? openFiles.first
+    }
+
+    var openFiles: [WorkspaceFile] {
+        openFileIDs.compactMap { id in files.first { $0.id == id } }
+    }
+
+    func openFile(id: UUID) {
+        guard files.contains(where: { $0.id == id }) else { return }
+        if !openFileIDs.contains(id) {
+            openFileIDs.append(id)
+        }
+        activeFileID = id
+    }
+
+    func closeTab(id: UUID) {
+        guard let idx = openFileIDs.firstIndex(of: id) else { return }
+        openFileIDs.remove(at: idx)
+        if activeFileID == id {
+            if idx < openFileIDs.count {
+                activeFileID = openFileIDs[idx]
+            } else {
+                activeFileID = openFileIDs.last
+            }
+        }
+    }
+
+    func closeOtherTabs(keeping id: UUID) {
+        guard openFileIDs.contains(id) else { return }
+        openFileIDs = [id]
+        activeFileID = id
     }
 
     func loadFromDisk() {
@@ -35,30 +73,65 @@ final class WorkspaceStore: ObservableObject {
             try? fm.createDirectory(at: workspaceURL, withIntermediateDirectories: true)
         }
 
-        let urls = (try? fm.contentsOfDirectory(
+        let oldByPath = Dictionary(uniqueKeysWithValues: files.map { ($0.relativePath, $0.id) })
+        var foundFiles: [WorkspaceFile] = []
+        var foundFolders: Set<String> = []
+
+        if let enumerator = fm.enumerator(
             at: workspaceURL,
-            includingPropertiesForKeys: [.contentModificationDateKey],
+            includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles]
-        )) ?? []
+        ) {
+            let rootPath = workspaceURL.standardizedFileURL.path
+            for case let url as URL in enumerator {
+                let fullPath = url.standardizedFileURL.path
+                guard fullPath.hasPrefix(rootPath) else { continue }
+                var rel = String(fullPath.dropFirst(rootPath.count))
+                if rel.hasPrefix("/") { rel.removeFirst() }
+                guard !rel.isEmpty else { continue }
 
-        let sthURLs = urls
-            .filter { $0.pathExtension.lowercased() == "sth" }
-            .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+                let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                if isDir {
+                    foundFolders.insert(rel)
+                } else if url.pathExtension.lowercased() == "sth" {
+                    if let content = try? String(contentsOf: url, encoding: .utf8) {
+                        let id = oldByPath[rel] ?? UUID()
+                        foundFiles.append(WorkspaceFile(
+                            id: id,
+                            name: url.lastPathComponent,
+                            relativePath: rel,
+                            content: content,
+                            url: url
+                        ))
+                    }
+                }
+            }
+        }
 
-        if sthURLs.isEmpty {
+        if foundFiles.isEmpty {
             copyBundledStarterFiles()
             return
         }
 
-        files = sthURLs.compactMap { url in
-            guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-            return WorkspaceFile(id: UUID(), name: url.lastPathComponent, content: content, url: url)
+        files = foundFiles.sorted {
+            $0.relativePath.localizedCaseInsensitiveCompare($1.relativePath) == .orderedAscending
+        }
+        folders = foundFolders.sorted {
+            $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
         }
 
-        if files.isEmpty {
-            copyBundledStarterFiles()
-        } else if activeFileID == nil || !files.contains(where: { $0.id == activeFileID }) {
-            activeFileID = files.first?.id
+        // Preserve valid open tabs; on first load, open active file or first file
+        openFileIDs = openFileIDs.filter { id in files.contains { $0.id == id } }
+        if openFileIDs.isEmpty {
+            let initial = files.first(where: { $0.name == "notes-app.sth" })
+                ?? files.first(where: { $0.name == "ui-demo.sth" })
+                ?? files.first
+            if let initial {
+                openFileIDs = [initial.id]
+                activeFileID = initial.id
+            }
+        } else if activeFileID == nil || !openFileIDs.contains(activeFileID!) {
+            activeFileID = openFileIDs.first
         }
     }
 
@@ -69,45 +142,84 @@ final class WorkspaceStore: ObservableObject {
             .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
 
         files = []
+        folders = []
         for srcURL in bundled {
             let destURL = workspaceURL.appendingPathComponent(srcURL.lastPathComponent)
             if !FileManager.default.fileExists(atPath: destURL.path) {
                 try? FileManager.default.copyItem(at: srcURL, to: destURL)
             }
             if let content = try? String(contentsOf: destURL, encoding: .utf8) {
-                files.append(WorkspaceFile(id: UUID(), name: destURL.lastPathComponent, content: content, url: destURL))
+                files.append(WorkspaceFile(
+                    id: UUID(),
+                    name: destURL.lastPathComponent,
+                    relativePath: destURL.lastPathComponent,
+                    content: content,
+                    url: destURL
+                ))
             }
         }
 
         if files.isEmpty {
-            let fallback = writeNewFile(name: "main.sth", content: "\\ main.sth\n")
+            let fallback = writeNewFile(name: "main.sth", content: "\\ main.sth\n", folder: "")
+            openFileIDs = [fallback.id]
             activeFileID = fallback.id
         } else {
-            activeFileID = files.first(where: { $0.name == "ui-demo.sth" })?.id ?? files.first?.id
+            let initial = files.first(where: { $0.name == "ui-demo.sth" }) ?? files.first!
+            openFileIDs = [initial.id]
+            activeFileID = initial.id
         }
     }
 
     @discardableResult
-    private func writeNewFile(name: String, content: String) -> WorkspaceFile {
+    private func writeNewFile(name: String, content: String, folder: String) -> WorkspaceFile {
         let normalized = Self.normalizeFilename(name)
-        let url = workspaceURL.appendingPathComponent(normalized)
+        let dirURL = folder.isEmpty ? workspaceURL : workspaceURL.appendingPathComponent(folder, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+        let url = dirURL.appendingPathComponent(normalized)
+        let rel = folder.isEmpty ? normalized : "\(folder)/\(normalized)"
         try? content.write(to: url, atomically: true, encoding: .utf8)
-        let file = WorkspaceFile(id: UUID(), name: normalized, content: content, url: url)
+        let file = WorkspaceFile(id: UUID(), name: normalized, relativePath: rel, content: content, url: url)
         files.append(file)
-        files.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        files.sort { $0.relativePath.localizedCaseInsensitiveCompare($1.relativePath) == .orderedAscending }
+        if !folder.isEmpty && !folders.contains(folder) {
+            folders.append(folder)
+            folders.sort { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        }
         return file
     }
 
-    func createFile(named rawName: String, initialContent: String = "\\ New shmorth file\n") {
+    func createFile(named rawName: String, initialContent: String = "\\ New shmorth file\n", in folder: String = "") {
         var candidate = Self.normalizeFilename(rawName)
         let base = (candidate as NSString).deletingPathExtension
         var counter = 2
-        while files.contains(where: { $0.name.caseInsensitiveCompare(candidate) == .orderedSame }) {
+        while files.contains(where: {
+            $0.folderPath == folder && $0.name.caseInsensitiveCompare(candidate) == .orderedSame
+        }) {
             candidate = "\(base)-\(counter).sth"
             counter += 1
         }
-        let file = writeNewFile(name: candidate, content: initialContent)
-        activeFileID = file.id
+        let file = writeNewFile(name: candidate, content: initialContent, folder: folder)
+        openFile(id: file.id)
+    }
+
+    func createFolder(named rawName: String, in parentFolder: String = "") {
+        let clean = rawName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "-")
+        guard !clean.isEmpty else { return }
+        let rel = parentFolder.isEmpty ? clean : "\(parentFolder)/\(clean)"
+        let url = workspaceURL.appendingPathComponent(rel, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        if !folders.contains(rel) {
+            folders.append(rel)
+            folders.sort { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        }
+    }
+
+    func deleteFolder(relativePath: String) {
+        let url = workspaceURL.appendingPathComponent(relativePath, isDirectory: true)
+        try? FileManager.default.removeItem(at: url)
+        loadFromDisk()
     }
 
     func updateContent(_ newContent: String, for id: UUID) {
@@ -120,29 +232,33 @@ final class WorkspaceStore: ObservableObject {
     func renameFile(id: UUID, to rawName: String) {
         guard let index = files.firstIndex(where: { $0.id == id }) else { return }
         let newName = Self.normalizeFilename(rawName)
+        let folder = files[index].folderPath
         guard !newName.isEmpty,
-              !files.contains(where: { $0.id != id && $0.name.caseInsensitiveCompare(newName) == .orderedSame }) else {
+              !files.contains(where: {
+                  $0.id != id && $0.folderPath == folder && $0.name.caseInsensitiveCompare(newName) == .orderedSame
+              }) else {
             return
         }
         let oldURL = files[index].url
-        let newURL = workspaceURL.appendingPathComponent(newName)
+        let dirURL = folder.isEmpty ? workspaceURL : workspaceURL.appendingPathComponent(folder, isDirectory: true)
+        let newURL = dirURL.appendingPathComponent(newName)
+        let newRel = folder.isEmpty ? newName : "\(folder)/\(newName)"
         do {
             try FileManager.default.moveItem(at: oldURL, to: newURL)
-            files[index].name = newName
-            files[index].url = newURL
-            files.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         } catch {
             try? files[index].content.write(to: newURL, atomically: true, encoding: .utf8)
             try? FileManager.default.removeItem(at: oldURL)
-            files[index].name = newName
-            files[index].url = newURL
         }
+        files[index].name = newName
+        files[index].relativePath = newRel
+        files[index].url = newURL
+        files.sort { $0.relativePath.localizedCaseInsensitiveCompare($1.relativePath) == .orderedAscending }
     }
 
     func duplicateFile(id: UUID) {
         guard let file = files.first(where: { $0.id == id }) else { return }
         let base = (file.name as NSString).deletingPathExtension
-        createFile(named: "\(base)-copy.sth", initialContent: file.content)
+        createFile(named: "\(base)-copy.sth", initialContent: file.content, in: file.folderPath)
     }
 
     func importFile(from sourceURL: URL) throws {
@@ -157,7 +273,7 @@ final class WorkspaceStore: ObservableObject {
         if let existing = files.first(where: { $0.url.standardizedFileURL == standardizedSource }) {
             let reloaded = try String(contentsOf: existing.url, encoding: .utf8)
             updateContent(reloaded, for: existing.id)
-            activeFileID = existing.id
+            openFile(id: existing.id)
             return
         }
 
@@ -166,14 +282,16 @@ final class WorkspaceStore: ObservableObject {
     }
 
     func deleteFile(id: UUID) {
-        guard files.count > 1,
-              let index = files.firstIndex(where: { $0.id == id }) else {
-            return
-        }
+        guard let index = files.firstIndex(where: { $0.id == id }) else { return }
         let removed = files.remove(at: index)
         try? FileManager.default.removeItem(at: removed.url)
-        if activeFileID == id {
-            activeFileID = files.first?.id
+        closeTab(id: id)
+    }
+
+    func reloadFile(id: UUID) {
+        guard let index = files.firstIndex(where: { $0.id == id }) else { return }
+        if let fresh = try? String(contentsOf: files[index].url, encoding: .utf8) {
+            files[index].content = fresh
         }
     }
 

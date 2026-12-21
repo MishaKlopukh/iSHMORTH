@@ -1,0 +1,80 @@
+\ habit-tracker.sth - TABVIEW + DEFAULTS + PROGRESS + CHART + NOTIFY
+ALSO STRING ALSO FLOAT ALSO DEFAULTS ALSO HAPTIC ALSO UI
+
+CREATE buf 128 ALLOT
+
+VARIABLE water-id
+VARIABLE steps-id
+VARIABLE read-id
+VARIABLE bar-id
+VARIABLE summary-id
+
+: LOAD-COUNT ( key -- n )
+    DUP EXISTS? IF GET-INT ELSE DROP 0 THEN ;
+
+: CALC-PCT ( -- f )
+    S" habit_water" LOAD-COUNT
+    S" habit_steps" LOAD-COUNT +
+    S" habit_read"  LOAD-COUNT +
+    S>F 18 S>F F/
+    DUP 1 S>F F> IF DROP 1 S>F THEN ;
+
+: UPDATE-DASH ( -- )
+    CALC-PCT
+    DUP bar-id @ SWAP SET-PROGRESS
+    100 S>F F* F>S
+    S" Overall Progress: %lld%%" buf STRFORM
+    summary-id @ SWAP SET-TEXT ;
+
+: ON-WATER ( -- )
+    S" habit_water" water-id @ GET-INT SET-INT
+    LIGHT UPDATE-DASH ;
+
+: ON-STEPS ( -- )
+    S" habit_steps" steps-id @ GET-INT SET-INT
+    LIGHT UPDATE-DASH ;
+
+: ON-READ ( -- )
+    S" habit_read" read-id @ GET-INT SET-INT
+    LIGHT UPDATE-DASH ;
+
+ALSO CHART
+: SHOW-CHART ( -- )
+    CLEAR
+    S" Daily Habits" TITLE
+    S" Water" S" habit_water" LOAD-COUNT S>F BAR
+    S" Walk"  S" habit_steps" LOAD-COUNT S>F BAR
+    S" Read"  S" habit_read"  LOAD-COUNT S>F BAR
+    SHOW ;
+PREVIOUS
+
+ALSO NOTIFY
+: REMIND-ME ( -- )
+    AUTH
+    S" Habit Check-In" S" Time to log your water, walk, and reading!" 10 S>F AFTER
+    SUCCESS
+    S" Reminder Set" S" We will remind you in 10 seconds." ALERT ;
+PREVIOUS
+
+CLEAR
+S" Habit Tracker" TITLE
+
+TABVIEW
+    VSTACK
+        S" Today's Goals" HEADER DROP
+        S" Overall Progress: 0%" TEXT DUP summary-id ! DROP
+        S" Daily Completion" 0 S>F 1 S>F PROGRESS DUP bar-id ! DROP
+        DIVIDER
+        S" Water (cups)" 0 8 S" habit_water" LOAD-COUNT S" ON-WATER" STEPPER DUP water-id ! DROP
+        S" Walk (10m)"   0 6 S" habit_steps" LOAD-COUNT S" ON-STEPS" STEPPER DUP steps-id ! DROP
+        S" Read (15m)"   0 4 S" habit_read"  LOAD-COUNT S" ON-READ"  STEPPER DUP read-id ! DROP
+    END
+    VSTACK
+        S" Insights" HEADER DROP
+        S" View Bar Chart"   S" SHOW-CHART" BUTTON DROP
+        S" Remind Me in 10s" S" REMIND-ME"  BUTTON DROP
+    END
+END
+
+UPDATE-DASH
+SHOW

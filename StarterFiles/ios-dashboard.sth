@@ -1,46 +1,53 @@
-\ iOS Dashboard Demo — showcases DEVICE, HAPTIC, SPEECH, SHARE, DEFAULTS, TIMER, and SwiftUI modifiers
+\ ios-dashboard.sth - Showcases DEVICE, HAPTIC, SPEECH, SHARE, and SwiftUI modifiers
+ALSO STRING ALSO FLOAT ALSO DEVICE ALSO HAPTIC ALSO UI
 
-ALSO STRING
-ALSO DEVICE
-ALSO HAPTIC
-ALSO UI
+CREATE buf 256 ALLOT
+CREATE msg-buf 256 ALLOT
 
-UI CLEAR
-"iOS Dashboard" UI TITLE
+CLEAR
+S" iOS Dashboard" TITLE
 
-"Device & System" UI HEADER
-DEVICE NAME "Device: " SWAP + UI TEXT DROP
-DEVICE MODEL "Model: " SWAP + UI TEXT DROP
-DEVICE OS-NAME "OS: " SWAP + " " + DEVICE OS-VERSION + UI TEXT DROP
-DEVICE CPUS "Active CPUs: " SWAP 0 N>STR + UI TEXT DROP
+S" Device & System" HEADER DROP
+NAME S" Device: %s" buf STRFORM TEXT DROP
+MODEL S" Model: %s" buf STRFORM TEXT DROP
+OS-VERSION S" iOS: %s" buf STRFORM TEXT DROP
+CPUS S" Active CPUs: %lld" buf STRFORM TEXT DROP
 
-UI DIVIDER
+DIVIDER
 
-"Quick Actions" UI HEADER
-UI HSTACK
-  "Haptic" "HAPTIC MEDIUM" UI BUTTON
-  DROP
-  "Speak" "DEVICE MODEL \" running iOS \" + DEVICE OS-VERSION + ALSO SPEECH SAY" UI BUTTON
-  DROP
-  "Share" "DEVICE NAME \" — \" + DEVICE OS-VERSION + ALSO SHARE TEXT" UI BUTTON
-  DROP
-UI END
+ALSO SPEECH
+: DO-SPEAK ( -- )
+    msg-buf MODEL S! DROP
+    msg-buf S"  running iOS " S+ DROP
+    msg-buf OS-VERSION S+ DROP
+    msg-buf SAY ;
+PREVIOUS
 
-UI DIVIDER
+ALSO SHARE
+: DO-SHARE ( -- )
+    msg-buf NAME S! DROP
+    msg-buf S"  - iOS " S+ DROP
+    msg-buf OS-VERSION S+ DROP
+    msg-buf TEXT ;
+PREVIOUS
 
-"Progress & Controls" UI HEADER
-"Battery" DEVICE BATTERY 1.0 UI PROGRESS
-CONSTANT BAT-BAR
+S" Quick Actions" HEADER DROP
+HSTACK
+    S" Haptic" S" MEDIUM" BUTTON DROP
+    S" Speak"  S" DO-SPEAK" BUTTON DROP
+    S" Share"  S" DO-SHARE" BUTTON DROP
+END
 
-"Counter" 0 100 10 "" UI STEPPER
-CONSTANT CTR
+DIVIDER
 
-"Theme" "Light,Dark,System" 2 "" UI PICKER
-DROP
+S" Progress & Controls" HEADER DROP
+S" Battery" BATTERY 1 S>F PROGRESS CONSTANT bat-bar
+S" Counter" 0 100 10 S" " STEPPER CONSTANT ctr-step
+S" Theme" S" Light,Dark,System" 2 S" " PICKER DROP
 
-"More Info" 0 UI DISCLOSURE
-  "Vendor UUID: " DEVICE UUID + UI TEXT DROP
-  "Low Power Mode: " DEVICE LOW-POWER? 0<> IF "On" ELSE "Off" THEN + UI TEXT DROP
-UI END
+S" More Info" 0 DISCLOSURE
+    UUID S" Vendor UUID: %s" buf STRFORM TEXT DROP
+    LOW-POWER? S" Low Power Mode: %lld" buf STRFORM TEXT DROP
+END
 
-UI SHOW
+SHOW

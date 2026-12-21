@@ -1,0 +1,83 @@
+\ sensor-studio.sth - MOTION + LOCATION + TIMER + MAP + CANVAS + HAPTIC
+ALSO STRING ALSO FLOAT ALSO HAPTIC ALSO UI
+
+CREATE buf 128 ALLOT
+
+VARIABLE accel-id
+VARIABLE gyro-id
+VARIABLE loc-id
+VARIABLE timer-id
+
+ALSO MOTION ALSO LOCATION ALSO TIMER
+: POLL-SENSORS ( -- )
+    ACCEL-X S" X: %.2f" buf FSTRFORM accel-id @ SWAP SET-TEXT
+    GYRO-X  S" X: %.2f" buf FSTRFORM gyro-id @ SWAP SET-TEXT
+    LAT S" Lat: %.4f" buf FSTRFORM loc-id @ SWAP SET-TEXT ;
+
+: START-LIVE ( -- )
+    START
+    timer-id @ 0<> IF timer-id @ CANCEL THEN
+    1 S>F S" POLL-SENSORS" EVERY timer-id !
+    SUCCESS ;
+
+: STOP-LIVE ( -- )
+    timer-id @ 0<> IF
+        timer-id @ CANCEL
+        0 timer-id !
+    THEN
+    STOP
+    LIGHT ;
+
+ALSO MAP
+: OPEN-MAP ( -- )
+    LAT LON
+    CLEAR
+    S" Current Location" TITLE
+    2DUP 2 S>F 100 S>F F/ REGION
+    S" You" -ROT PIN
+    SHOW ;
+PREVIOUS
+
+ALSO CANVAS
+: DRAW-VECTOR ( -- )
+    ACCEL-X ACCEL-Y
+    100 S>F F* 160 S>F F+
+    SWAP
+    100 S>F F* 160 S>F F+
+    SWAP
+    CLEAR
+    S" Accelerometer Vector" TITLE
+    160 S>F 160 S>F 120 S>F S" gray" 2 S>F CIRCLE
+    160 S>F 40 S>F 160 S>F 280 S>F S" gray" 1 S>F LINE
+    40 S>F 160 S>F 280 S>F 160 S>F S" gray" 1 S>F LINE
+    160 S>F 160 S>F 2OVER S" blue" 4 S>F LINE
+    10 S>F S" red" FILL-CIRCLE
+    SHOW ;
+PREVIOUS
+PREVIOUS PREVIOUS PREVIOUS
+
+CLEAR
+S" Sensor Studio" TITLE
+
+S" Accelerometer" HEADER DROP
+S" (press Start)" TEXT DUP accel-id ! DROP
+
+S" Gyroscope" HEADER DROP
+S" (press Start)" TEXT DUP gyro-id ! DROP
+
+S" Location (GPS)" HEADER DROP
+S" (press Start)" TEXT DUP loc-id ! DROP
+
+DIVIDER
+
+HSTACK
+    S" Start Live" S" START-LIVE" BUTTON DROP
+    S" Stop"       S" STOP-LIVE"  BUTTON DROP
+END
+
+HSTACK
+    S" Open Map"    S" OPEN-MAP"    BUTTON DROP
+    S" Draw Vector" S" DRAW-VECTOR" BUTTON DROP
+END
+
+SHOW

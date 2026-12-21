@@ -369,15 +369,53 @@ final class ShmorthUIStore: ObservableObject {
                 return true
             }
             switch list[index] {
-            case .vstack(let containerID, var children):
+            case .vstack(let cid, var children):
                 if updateNode(id: id, in: &children, transform: transform) {
-                    list[index] = .vstack(id: containerID, children: children)
-                    return true
+                    list[index] = .vstack(id: cid, children: children); return true
                 }
-            case .hstack(let containerID, var children):
+            case .hstack(let cid, var children):
                 if updateNode(id: id, in: &children, transform: transform) {
-                    list[index] = .hstack(id: containerID, children: children)
-                    return true
+                    list[index] = .hstack(id: cid, children: children); return true
+                }
+            case .zstack(let cid, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .zstack(id: cid, children: children); return true
+                }
+            case .scroll(let cid, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .scroll(id: cid, children: children); return true
+                }
+            case .hscroll(let cid, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .hscroll(id: cid, children: children); return true
+                }
+            case .form(let cid, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .form(id: cid, children: children); return true
+                }
+            case .list(let cid, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .list(id: cid, children: children); return true
+                }
+            case .tabView(let cid, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .tabView(id: cid, children: children); return true
+                }
+            case .menu(let cid, let title, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .menu(id: cid, title: title, children: children); return true
+                }
+            case .navLink(let cid, let title, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .navLink(id: cid, title: title, children: children); return true
+                }
+            case .section(let cid, let title, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .section(id: cid, title: title, children: children); return true
+                }
+            case .disclosure(let cid, let title, let expanded, var children):
+                if updateNode(id: id, in: &children, transform: transform) {
+                    list[index] = .disclosure(id: cid, title: title, isExpanded: expanded, children: children); return true
                 }
             default:
                 break
@@ -390,7 +428,18 @@ final class ShmorthUIStore: ObservableObject {
         for node in list {
             if node.id == id { return node }
             switch node {
-            case .vstack(_, let children), .hstack(_, let children):
+            case .vstack(_, let children),
+                 .hstack(_, let children),
+                 .zstack(_, let children),
+                 .scroll(_, let children),
+                 .hscroll(_, let children),
+                 .form(_, let children),
+                 .list(_, let children),
+                 .tabView(_, let children),
+                 .menu(_, _, let children),
+                 .navLink(_, _, let children),
+                 .section(_, _, let children),
+                 .disclosure(_, _, _, let children):
                 if let found = findNode(id: id, in: children) { return found }
             default:
                 break

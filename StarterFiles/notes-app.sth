@@ -1,0 +1,78 @@
+\ notes-app.sth - Persistent SQLite Notes App
+ALSO STRING ALSO FLOAT ALSO HAPTIC ALSO SQLITE ALSO UI
+
+CREATE sql-buf 512 ALLOT
+
+S" app-notes.db" OPEN DROP
+S" CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL)" EXEC DROP
+
+VARIABLE input-id
+VARIABLE output-id
+
+: REFRESH-NOTES ( -- )
+    S" SELECT id || ': ' || body FROM notes ORDER BY id DESC" QUERY
+    DUP STRLEN 0= IF
+        DROP S" (No notes yet - add one above!)"
+    THEN
+    output-id @ SWAP SET-TEXT ;
+
+: ADD-NOTE ( -- )
+    input-id @ GET-TEXT
+    DUP STRLEN 0= IF
+        DROP
+        WARNING
+        S" Empty Note" S" Please type something before saving." ALERT
+    ELSE
+        sql-buf S" INSERT INTO notes (body) VALUES ('" S! DROP
+        sql-buf SWAP S+ DROP
+        sql-buf S" ')" S+ DROP
+        sql-buf EXEC DROP
+        input-id @ S" " SET-TEXT
+        SUCCESS
+        REFRESH-NOTES
+    THEN ;
+
+ALSO SHARE
+: SHARE-NOTES ( -- )
+    S" SELECT body FROM notes ORDER BY id DESC" QUERY
+    DUP STRLEN 0= IF
+        DROP
+        S" Nothing to Share" S" Add a note first." ALERT
+    ELSE
+        LIGHT
+        TEXT
+    THEN ;
+PREVIOUS
+
+: CLEAR-NOTES ( -- )
+    S" DELETE FROM notes" EXEC DROP
+    MEDIUM
+    REFRESH-NOTES ;
+
+CLEAR
+S" SQLite Notes" TITLE
+
+S" Quick Notes" HEADER DROP
+
+HSTACK
+    S" Write a note..." FIELD DUP input-id !
+    S" ADD-NOTE" FIELD-ACTION
+    S" Add" S" ADD-NOTE" BUTTON DROP
+END
+
+DIVIDER
+S" Saved Notes" HEADER DROP
+S" " TEXT DUP output-id !
+S" secondary" SET-FG
+output-id @ 14 S>F SET-FONT-SIZE
+
+SPACER
+
+HSTACK
+    S" Refresh"   S" REFRESH-NOTES" BUTTON DROP
+    S" Share All" S" SHARE-NOTES"   BUTTON DROP
+    S" Clear All" S" CLEAR-NOTES"   BUTTON DROP
+END
+
+REFRESH-NOTES
+SHOW
