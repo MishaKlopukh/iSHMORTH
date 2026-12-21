@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct MyApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     init() {
         ShmorthNotificationManager.shared.configure()
     }
@@ -9,6 +11,19 @@ struct MyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onOpenURL { url in
+                    ShmorthLifecycleManager.shared.handleOpenURL(url)
+                }
+        }
+        .onChange(of: scenePhase) { newPhase in
+            switch newPhase {
+            case .active:
+                ShmorthLifecycleManager.shared.handleForeground()
+            case .background:
+                ShmorthLifecycleManager.shared.handleBackground()
+            default:
+                break
+            }
         }
 
         WindowGroup(id: "standalone-app", for: String.self) { $filename in

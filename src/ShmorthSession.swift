@@ -28,6 +28,25 @@ final class ShmorthSession: ObservableObject {
     @Published var editorText: String = ""
 
     let uiStore = ShmorthUIStore()
+    let drawStore = ShmorthDrawStore()
+    let objcStore = ShmorthObjCStore()
+    let timerManager = ShmorthTimerManager()
+    let netManager = ShmorthNetManager()
+    let sqliteManager = ShmorthSQLiteManager()
+    let locationManager = ShmorthLocationManager()
+    let motionManager = ShmorthMotionManager()
+    let audioManager = ShmorthAudioManager()
+    let reachabilityManager = ShmorthReachabilityManager()
+    let docPickerManager = ShmorthDocPickerManager()
+    let eventKitManager = ShmorthEventKitManager()
+    let photosManager = ShmorthPhotosManager()
+    let mapStore = ShmorthMapStore()
+    let chartStore = ShmorthChartStore()
+    let webStore = ShmorthWebStore()
+    let contactsManager = ShmorthContactsManager()
+    let cameraStore = ShmorthCameraStore()
+    let sttManager = ShmorthSTTManager()
+    let bleManager = ShmorthBLEManager()
     private let workspaceURL: URL
     private var vm: ShmorthVM?
 
@@ -38,14 +57,72 @@ final class ShmorthSession: ObservableObject {
 
     private func createVM() {
         uiStore.clear()
+        drawStore.clear()
+        mapStore.clear()
+        chartStore.clear()
+        webStore.clear()
+        objcStore.clear()
+        timerManager.cancelAll()
+        sqliteManager.close()
+        locationManager.stop()
+        motionManager.stop()
+        audioManager.stop()
+        reachabilityManager.stop()
+        sttManager.stop()
+        bleManager.stop()
         FileManager.default.changeCurrentDirectoryPath(workspaceURL.path)
         do {
             let newVM = try ShmorthVM(registerBuiltins: true)
             registerWorkspaceInclude(on: newVM)
             registerShmorthNotificationPrimitives(on: newVM)
+            registerShmorthObjCPrimitives(on: newVM, store: objcStore) { [weak self] code in
+                self?.evaluate(code)
+            }
+            registerShmorthIOSPrimitives(on: newVM)
+            registerShmorthSystemPrimitives(
+                on: newVM,
+                reachabilityManager: reachabilityManager,
+                docPickerManager: docPickerManager
+            ) { [weak self] code in
+                self?.evaluate(code)
+            }
+            registerShmorthExtrasPrimitives(
+                on: newVM,
+                eventKitManager: eventKitManager,
+                photosManager: photosManager,
+                mapStore: mapStore,
+                chartStore: chartStore
+            ) { [weak self] code in
+                self?.evaluate(code)
+            }
+            registerShmorthWebPrimitives(on: newVM, store: webStore)
+            registerShmorthContactsPrimitives(on: newVM, manager: contactsManager)
+            registerShmorthHardwarePrimitives(
+                on: newVM,
+                cameraStore: cameraStore,
+                sttManager: sttManager,
+                bleManager: bleManager
+            ) { [weak self] code in
+                self?.evaluate(code)
+            }
+            registerShmorthSensorsMediaPrimitives(
+                on: newVM,
+                locationManager: locationManager,
+                motionManager: motionManager,
+                audioManager: audioManager
+            )
+            registerShmorthAppPrimitives(
+                on: newVM,
+                timerManager: timerManager,
+                netManager: netManager,
+                sqliteManager: sqliteManager
+            ) { [weak self] code in
+                self?.evaluate(code)
+            }
             registerShmorthUIPrimitives(on: newVM, store: uiStore) { [weak self] code in
                 self?.evaluate(code)
             }
+            registerShmorthCanvasPrimitives(on: newVM, store: drawStore)
             try newVM.eval("VOCABULARY USER ALSO USER DEFINITIONS")
             vm = newVM
             syncState(from: newVM)

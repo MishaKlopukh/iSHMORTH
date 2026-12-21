@@ -4,6 +4,28 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>iSHMORTH</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>iSHMORTH uses your location when a Shmorth script calls the LOCATION vocabulary.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>iSHMORTH uses motion sensors when a Shmorth script calls the MOTION vocabulary.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>iSHMORTH uses Face ID when a Shmorth script calls the AUTH vocabulary.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>iSHMORTH uses the microphone when a Shmorth script records audio via AUDIO.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>iSHMORTH accesses calendars when a Shmorth script calls the EVENTKIT vocabulary.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>iSHMORTH accesses reminders when a Shmorth script calls the EVENTKIT vocabulary.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>iSHMORTH accesses your photo library when a Shmorth script calls the PHOTOS vocabulary.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>iSHMORTH accesses your contacts when a Shmorth script calls the CONTACTS vocabulary.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>iSHMORTH uses the camera when a Shmorth script calls the CAMERA vocabulary.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>iSHMORTH uses speech recognition when a Shmorth script calls the STT vocabulary.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>iSHMORTH uses Bluetooth LE when a Shmorth script calls the BLE vocabulary.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

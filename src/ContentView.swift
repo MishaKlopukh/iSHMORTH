@@ -19,6 +19,7 @@ struct ContentView: View {
     }
     @State private var inputText = ""
     @State private var showDocs = false
+    @State private var showInspector = false
     @State private var docsInitialQuery = ""
     @State private var showTutorials = false
     @FocusState private var isInputFocused: Bool
@@ -104,6 +105,20 @@ struct ContentView: View {
                                 Divider()
 
                                 Button {
+                                    showInspector = true
+                                } label: {
+                                    Label("Inspector", systemImage: "ladybug")
+                                }
+
+                                Button {
+                                    session.drawStore.isPresented = true
+                                } label: {
+                                    Label("2D Drawing", systemImage: "scribble.variable")
+                                }
+
+                                Divider()
+
+                                Button {
                                     session.clearStack()
                                 } label: {
                                     Label("Clear Stack", systemImage: "square.stack.3d.down.right")
@@ -124,6 +139,14 @@ struct ContentView: View {
                                 Image(systemName: "ellipsis.circle")
                             }
                         }
+                    }
+                    .modifier(DrawCanvasSheetModifier(store: session.drawStore))
+                    .modifier(MapSheetModifier(store: session.mapStore))
+                    .modifier(ChartSheetModifier(store: session.chartStore))
+                    .modifier(WebSheetModifier(store: session.webStore))
+                    .modifier(CameraScannerSheetModifier(store: session.cameraStore))
+                    .sheet(isPresented: $showInspector) {
+                        ShmorthInspectorSheet(session: session)
                     }
                     .sheet(isPresented: $showDocs) {
                         DocsSheet(
@@ -506,6 +529,56 @@ private struct CanvasSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(isPresented: $store.isPresented) {
             ShmorthCanvasSheet(store: store, onAction: onAction)
+        }
+    }
+}
+
+private struct DrawCanvasSheetModifier: ViewModifier {
+    @ObservedObject var store: ShmorthDrawStore
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $store.isPresented) {
+            ShmorthDrawCanvasSheet(store: store)
+        }
+    }
+}
+
+private struct MapSheetModifier: ViewModifier {
+    @ObservedObject var store: ShmorthMapStore
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $store.isPresented) {
+            ShmorthMapSheet(store: store)
+        }
+    }
+}
+
+private struct ChartSheetModifier: ViewModifier {
+    @ObservedObject var store: ShmorthChartStore
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $store.isPresented) {
+            ShmorthChartSheet(store: store)
+        }
+    }
+}
+
+private struct WebSheetModifier: ViewModifier {
+    @ObservedObject var store: ShmorthWebStore
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $store.isPresented) {
+            ShmorthWebSheet(store: store)
+        }
+    }
+}
+
+private struct CameraScannerSheetModifier: ViewModifier {
+    @ObservedObject var store: ShmorthCameraStore
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $store.isPresented) {
+            ShmorthCameraScannerSheet(store: store)
         }
     }
 }

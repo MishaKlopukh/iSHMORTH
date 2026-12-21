@@ -1,0 +1,64 @@
+\ API Smoke Test — verifies all new iOS, App, Sensors, OBJC, CANVAS, and UI vocabularies
+
+ALSO STRING
+
+"=== DEVICE ===" . CR
+ALSO DEVICE
+DEVICE NAME . CR
+DEVICE MODEL . CR
+DEVICE OS-NAME . CR
+DEVICE OS-VERSION . CR
+DEVICE CPUS . CR
+
+"=== APP ===" . CR
+ALSO APP
+APP BUNDLE-ID . CR
+APP VERSION . CR
+APP BUILD . CR
+
+"=== DEFAULTS ===" . CR
+ALSO DEFAULTS
+"__smoke_key__" "ok" DEFAULTS SET-STR
+"__smoke_key__" DEFAULTS GET-STR . CR
+"__smoke_key__" DEFAULTS REMOVE
+
+"=== KEYCHAIN ===" . CR
+ALSO KEYCHAIN
+"__smoke_kc__" "secret" KEYCHAIN SET DROP
+"__smoke_kc__" KEYCHAIN GET . CR
+"__smoke_kc__" KEYCHAIN DELETE DROP
+
+"=== SQLITE ===" . CR
+ALSO SQLITE
+":memory:" SQLITE OPEN DROP
+"CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)" SQLITE EXEC DROP
+"INSERT INTO t (name) VALUES ('shmorth')" SQLITE EXEC DROP
+"SELECT id, name FROM t" SQLITE QUERY . CR
+SQLITE CLOSE
+
+"=== OBJC ===" . CR
+ALSO OBJC
+"UIDevice" OBJC CLASS
+"currentDevice" OBJC SEND0
+"model" OBJC SEND0
+OBJC NS->STR . CR
+OBJC CLEAR
+
+"=== TIMER ===" . CR
+ALSO TIMER
+1.0 "\"timer ok\" ." TIMER AFTER DROP
+"Active timers: " TIMER COUNT 0 N>STR + . CR
+
+"=== CANVAS ===" . CR
+ALSO CANVAS
+CANVAS CLEAR
+"Smoke Test Canvas" CANVAS TITLE
+20.0 20.0 160.0 90.0 "teal" CANVAS FILL-RECT
+100.0 65.0 30.0 "yellow" CANVAS FILL-CIRCLE
+25.0 130.0 "Shmorth 2D" "primary" 18.0 CANVAS TEXT
+
+"=== AUTH ===" . CR
+ALSO AUTH
+"Biometry type: " AUTH BIOMETRY-TYPE 0 N>STR + . CR
+
+"=== DONE ===" . CR
