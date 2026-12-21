@@ -23,6 +23,8 @@ targets:
         type: folder
       - path: StarterFiles
         type: folder
+      - path: Book
+        type: folder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.justmisha.iSHMORTH

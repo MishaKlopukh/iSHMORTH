@@ -246,6 +246,33 @@ struct TutorialsSheet: View {
     }
 
     private func detailView(_ tutorial: ShmorthTutorial) -> some View {
+        TutorialDetailBody(
+            tutorial: tutorial,
+            onRunCode: { code in
+                onRunCode(code)
+                closeSheet()
+            },
+            onStepCode: nil,
+            onOpenInEditor: { name, code in
+                onOpenInEditor(name, code)
+                closeSheet()
+            }
+        )
+    }
+
+    private func closeSheet() {
+        onClose()
+        dismiss()
+    }
+}
+
+struct TutorialDetailBody: View {
+    let tutorial: ShmorthTutorial
+    var onRunCode: (String) -> Void
+    var onStepCode: ((String) -> Void)? = nil
+    var onOpenInEditor: (String, String) -> Void
+
+    var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if !tutorial.subtitle.isEmpty {
@@ -281,7 +308,6 @@ struct TutorialsSheet: View {
                                 Spacer()
                                 Button {
                                     onRunCode(source)
-                                    closeSheet()
                                 } label: {
                                     Label("Run", systemImage: "play.fill")
                                         .font(.caption.weight(.semibold))
@@ -289,9 +315,19 @@ struct TutorialsSheet: View {
                                 .buttonStyle(.borderedProminent)
                                 .controlSize(.mini)
 
+                                if let onStepCode {
+                                    Button {
+                                        onStepCode(source)
+                                    } label: {
+                                        Label("Step", systemImage: "forward.frame")
+                                            .font(.caption.weight(.semibold))
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.mini)
+                                }
+
                                 Button {
                                     onOpenInEditor(tutorial.filename, source)
-                                    closeSheet()
                                 } label: {
                                     Label("Edit", systemImage: "square.and.pencil")
                                         .font(.caption.weight(.medium))
@@ -321,7 +357,6 @@ struct TutorialsSheet: View {
                     HStack(spacing: 10) {
                         Button {
                             onRunCode(tutorial.combinedCode)
-                            closeSheet()
                         } label: {
                             Label("Run All in Console", systemImage: "play.fill")
                                 .frame(maxWidth: .infinity)
@@ -330,7 +365,6 @@ struct TutorialsSheet: View {
 
                         Button {
                             onOpenInEditor(tutorial.filename, tutorial.combinedCode)
-                            closeSheet()
                         } label: {
                             Label("Open All in Editor", systemImage: "square.and.pencil")
                                 .frame(maxWidth: .infinity)
@@ -341,10 +375,5 @@ struct TutorialsSheet: View {
             }
             .padding(16)
         }
-    }
-
-    private func closeSheet() {
-        onClose()
-        dismiss()
     }
 }

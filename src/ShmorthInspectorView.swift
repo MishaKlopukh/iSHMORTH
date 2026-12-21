@@ -37,20 +37,26 @@ struct ShmorthInspectorSheet: View {
 
     private var uiTreeList: some View {
         List {
-            if session.uiStore.roots.isEmpty {
-                Text("No UI nodes on canvas.")
-                    .foregroundColor(.secondary)
-            } else {
-                ForEach(flatten(nodes: session.uiStore.roots, depth: 0), id: \.id) { item in
-                    HStack {
-                        Text(String(repeating: "  ", count: item.depth) + item.summary)
-                            .font(.system(.caption, design: .monospaced))
-                        Spacer()
-                        Text("#\(item.id)")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+            Section {
+                if session.uiStore.roots.isEmpty {
+                    Text("No UI nodes on canvas.")
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(flatten(nodes: session.uiStore.roots, depth: 0), id: \.id) { item in
+                        HStack {
+                            Text(String(repeating: "  ", count: item.depth) + item.summary)
+                                .font(.system(.caption, design: .monospaced))
+                            Spacer()
+                            Text("#\(item.id)")
+                                .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                                .foregroundColor(.accentColor)
+                        }
                     }
                 }
+            } header: {
+                Text("Live SwiftUI Node Hierarchy")
+            } footer: {
+                Text("Pass a node's integer #id to UI words like SET-TEXT, GET-TEXT, GET-VAL, SET-FG, SET-HIDDEN, or REMOVE-NODE.")
             }
         }
     }
@@ -58,33 +64,94 @@ struct ShmorthInspectorSheet: View {
     private var objcHandlesList: some View {
         let entries = session.objcStore.handleEntries
         return List {
-            if entries.isEmpty {
-                Text("No retained Objective-C handles.")
-                    .foregroundColor(.secondary)
-            } else {
-                ForEach(entries, id: \.handle) { entry in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(entry.className)
-                                .font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                            Spacer()
-                            Text("#\(entry.handle)")
-                                .font(.caption2)
+            Section {
+                if entries.isEmpty {
+                    Text("No retained Objective-C handles.")
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(entries, id: \.handle) { entry in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text(entry.className)
+                                    .font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                                Spacer()
+                                Text("#\(entry.handle)")
+                                    .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                                    .foregroundColor(.accentColor)
+                            }
+                            Text(entry.desc)
+                                .font(.caption)
                                 .foregroundColor(.secondary)
+                                .lineLimit(2)
                         }
-                        Text(entry.desc)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(2)
                     }
                 }
+            } header: {
+                Text("Retained Objective-C Objects (\(entries.count))")
+            } footer: {
+                Text("Objective-C objects returned by CLASS, STR->NS, or SEND* stay retained until freed with `handle RELEASE` or `OBJC CLEAR`.")
             }
         }
     }
 
     private var runtimeList: some View {
         List {
-            Section("State") {
+            Section {
+                if session.stack.isEmpty {
+                    Text("Data Stack is empty (<0>).")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(Array(session.stack.enumerated().reversed()), id: \.offset) { idx, val in
+                        let isTOS = idx == session.stack.count - 1
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack {
+                                Text(isTOS ? "[\(idx)] TOS" : "[\(idx)]")
+                                    .font(.system(.caption2, design: .monospaced).weight(.bold))
+                                    .foregroundColor(isTOS ? .accentColor : .secondary)
+                                Spacer()
+                                Text("Int64: \(val)")
+                                    .font(.system(.caption, design: .monospaced).weight(.semibold))
+                            }
+                            HStack {
+                                Text("Hex: 0x\(String(UInt64(bitPattern: val), radix: 16, uppercase: true))")
+                                    .font(.system(.caption2, design: .monospaced))
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                Text("Float64: \(formatBitcastDouble(val))")
+                                    .font(.system(.caption2, design: .monospaced))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            } header: {
+                Text("Multi-Format Data Stack (\(session.stack.count) Cells)")
+            } footer: {
+                Text("Every Shmorth cell is 64 bits and can hold a signed integer, memory pointer, or bit-cast IEEE-754 double.")
+            }
+
+            Section {
+                LabeledContent("Definitions Target", value: session.currentVocabName)
+                if !session.searchOrderNames.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Lookup Priority (#1 searched first)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        Text(
+                            session.searchOrderNames.enumerated()
+                                .map { "#\($0.offset + 1) \($0.element)" }
+                                .joined(separator: " → ")
+                        )
+                        .font(.system(.caption, design: .monospaced))
+                    }
+                }
+            } header: {
+                Text("Vocabularies (ORDER)")
+            }
+
+            Section("VM & Bridge State") {
                 LabeledContent("Stack Depth", value: "\(session.stack.count)")
                 LabeledContent("Active Timers", value: "\(session.timerManager.count)")
                 LabeledContent("Draw Commands", value: "\(session.drawStore.commands.count)")
@@ -93,6 +160,7 @@ struct ShmorthInspectorSheet: View {
                 LabeledContent("Compiling", value: session.isCompiling ? "Yes" : "No")
                 LabeledContent("Trace", value: session.trace ? "On" : "Off")
             }
+
             Section("Last Network Request") {
                 LabeledContent("Status", value: "\(session.netManager.lastStatus)")
                 if !session.netManager.lastError.isEmpty {
@@ -101,6 +169,7 @@ struct ShmorthInspectorSheet: View {
                         .foregroundColor(.red)
                 }
             }
+
             Section("SQLite") {
                 LabeledContent("Last Changes", value: "\(session.sqliteManager.changes)")
                 if !session.sqliteManager.lastError.isEmpty {
@@ -109,13 +178,22 @@ struct ShmorthInspectorSheet: View {
                         .foregroundColor(.red)
                 }
             }
-            Section("Actions") {
+
+            Section("Quick Reset Actions") {
                 Button("Clear UI Canvas") { session.uiStore.clear() }
                 Button("Clear Drawing Canvas") { session.drawStore.clear() }
                 Button("Release All OBJC Handles") { session.objcStore.clear() }
                 Button("Cancel All Timers") { session.timerManager.cancelAll() }
             }
         }
+    }
+
+    private func formatBitcastDouble(_ val: Int64) -> String {
+        let dbl = Double(bitPattern: UInt64(bitPattern: val))
+        if dbl.isNaN { return "NaN" }
+        if dbl == 0 { return "0.0" }
+        let a = abs(dbl)
+        return (a >= 1e-4 && a < 1e7) ? String(format: "%g", dbl) : String(format: "%.3e", dbl)
     }
 
     private struct FlatNode {

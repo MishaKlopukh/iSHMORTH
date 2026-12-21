@@ -1,33 +1,44 @@
 # iSHMORTH
 
-An interactive iOS, iPadOS, and Mac Catalyst IDE, REPL, and SwiftUI app canvas for **Shmorth**—a 64-bit stack-based threaded language implemented in C11 and loosely inspired by John Walker's ATLAST.
+An interactive iOS, iPadOS, and Mac Catalyst IDE, REPL, teaching playground, and native SwiftUI app runtime for **Shmorth**—a 64-bit stack-based threaded language implemented in C11 and loosely inspired by John Walker's ATLAST.
 
-## Features
+## Read the Complete Book
+
+Start with **[Programming Shmorth & iSHMORTH (`Book/README.md`)](Book/README.md)**—a complete 14-chapter book bundled both in the repository (`Book/`) and interactively inside the app's **Learn** center:
+
+- **Part I — Learning Shmorth from Zero:** RPN & stack thinking, defining words, control flow, factoring, 3-tier memory (`FORTH` heap / `ARRAY` / bounds-checked `BLOCK`), C strings, bit-cast IEEE-754 floats, `CREATE`/`DOES>`, immediate metaprogramming, dynamic vocabularies, and idioms
+- **Part II — The iSHMORTH IDE & Ecosystem:** Multi-file Explorer & tabs, live vocabulary-aware syntax highlighting, autocomplete, keyboard shortcuts, Console detents, error tracebacks & line jumping, Runtime/UI/OBJC Inspector, standalone windows, `ishmorth://` Home Screen app icons, Siri/Shortcuts App Intents, and Quick Look previews
+- **Part III — Building Complete Native iOS Apps:** Declarative & reactive SwiftUI (`UI`), 2D vector drawing (`CANVAS`), Swift Charts (`CHART`), MapKit (`MAP`), WebKit (`WEB`), `DEFAULTS`/`KEYCHAIN`/`SQLITE`, async HTTPS (`NET`), hardware sensors (`LOCATION`, `MOTION`, `AUDIO`, `SPEECH`, `STT`, `CAMERA`, `BLE`, `EVENTKIT`, `CONTACTS`), the dynamic Objective-C runtime bridge (`OBJC`), and full app walkthroughs
+- **Part IV — System Architecture & Internals:** C11 VM architecture (`shm_ctx`), indirect-threaded inner interpreter (`shm_docol`), compiled branch/loop layouts, zero-boilerplate Mach-O/ELF linker sections, the `shmucc` native object-file AOT compiler, and C11 / Swift 6 `ShmorthKit` embedding APIs
+- **Part V — Complete Low-Level Word Encyclopedia:** Exhaustive specifications for every single word across all **45 vocabularies** (`569` words total)
+
+## Key Features
 
 - **Code Editor & Live REPL**
-  - Syntax-highlighted `.sth` editor with multi-file workspace management and starter examples (`StarterFiles/`)
-  - Collapsible/expandable console drawer with a quick-token bar (`.`, `.S`, `DUP`, `DROP`, `SWAP`, `OVER`, `+`, `-`, `*`, `/`, `:`, `;`, `WORDS`)
-  - Switchable Decimal (10) and Hexadecimal (16) number bases, `TRACE` execution debugging, stack clearing, and VM reset
-- **Interactive SwiftUI Canvas (`UI` Vocabulary)**
-  - Build native SwiftUI interfaces directly from Shmorth using `VSTACK`, `HSTACK`, `TEXT`, `HEADER`, `BUTTON`, `TOGGLE`, `SLIDER`, `FIELD`, `ICON` (SF Symbols), `SPACER`, and `DIVIDER`
-  - Launch `.sth` scripts into a standalone Canvas window
-- **Local Notifications (`NOTIFY`)**
-  - Schedule immediate or delayed local notifications directly from Shmorth code
-- **Built-in Dictionary & Guided Tutorials**
-  - Searchable word dictionary displaying docstrings and stack effects, with one-tap insertion into the editor or REPL
-  - 8 interactive tutorials (`Tutorials/`) covering basics, `CREATE`/`DOES>`, vocabularies, file I/O (`INCLUDE`), threads & async futures, SwiftUI Canvas, local notifications, and the complete language guide
+  - Multi-folder workspace Explorer, multi-tab `.sth` editor with live dictionary-driven syntax highlighting, autocomplete bar, Find & Replace, inline `"Shmorth Doc"` selection lookup, and full iPad/Mac hardware keyboard shortcuts
+  - Collapsible/half/full-screen Console drawer with Live Stack Bar, quick-token bar, command history, and clickable `file:line` error tracebacks with automatic `ALSO <VOCAB>` hints
+- **Interactive Learning Center & Teaching Tools**
+  - **In-App Book Reader:** Browse and search all 14 chapters with formatted tables, callouts, section outlines, and one-tap **Run**, **Step**, **Edit**, and **Copy** on every Shmorth snippet
+  - **Visual Stack Lab:** Step forward, step backward, or auto-play any Shmorth program word-by-word while inspecting live stack cards (`Int64`, `0xHex`, `Float64`), next-word stack effects, and `INTERPRET`/`COMPILE` state transitions
+  - **12 Auto-Graded Coding Challenges:** Hands-on exercises from RPN basics to `CREATE`/`DOES>`, `FLOAT`, and `VOCABULARY`
+  - **Visual Dictionary & Runtime Inspector:** Visual before → after stack diagrams, parameter type legends, smart `ALSO <VOCAB>` insertion, live UI node tree, retained `OBJC` handle monitor, and multi-format stack X-ray
+- **Full Native iOS & Objective-C App Runtime**
+  - 73-word reactive SwiftUI `UI` engine (`VSTACK`, `HSTACK`, `ZSTACK`, `TABVIEW`, `NAV-LINK`, `FORM`, `LIST`, `MENU`, `SLIDER`, `STEPPER`, `PICKER`, `DATE-PICKER`, `COLOR-PICKER`, `GAUGE`, `PROGRESS`, `ALERT`, 16 view modifiers)
+  - Dedicated `CANVAS` (2D vector graphics), `CHART` (Swift Charts), `MAP` (MapKit), and `WEB` (`WKWebView` + JS) sheets
+  - Curated iOS vocabularies (`DEVICE`, `APP`, `LIFECYCLE`, `HAPTIC`, `PASTEBOARD`, `SHARE`, `URL`, `AUTH`, `NOTIFY`, `DEFAULTS`, `KEYCHAIN`, `SQLITE`, `TIMER`, `NET`, `REACHABILITY`, `DOCPICKER`, `PHOTOS`, `LOCATION`, `MOTION`, `AUDIO`, `SPEECH`, `STT`, `CAMERA`, `BLE`, `EVENTKIT`, `CONTACTS`) plus the 48-word dynamic Objective-C runtime bridge (`OBJC`)
 - **Apple Ecosystem Integration**
-  - **Shortcuts & App Intents:** Run Shmorth code snippets, execute `.sth` workspace files, or launch a `.sth` file directly into standalone Canvas mode
-  - **Files & Quick Look:** Open `.sth` source files in place via the Files app (`com.justmisha.shmorth.source`) with a Quick Look preview extension supporting Light and Dark Mode syntax highlighting
+  - Launch `.sth` scripts in standalone iPadOS/Mac windows or install one-tap Home Screen app icons via `ishmorth://run?file=<path>`
+  - Siri & Apple Shortcuts App Intents (*Run Shmorth Code*, *Run Shmorth File*, *Launch Shmorth App*) and Light/Dark Quick Look `.sth` file previews
 
 ## Project Structure
 
-- `src/` — SwiftUI app, editor, REPL console, dictionary, tutorials viewer, UI/notification bridges, and App Intents
-- `ShmorthKit/` & `CShmorthBridge/` — Swift wrapper and C bridge around the Shmorth VM (`Package.swift`)
-- `shmorth/` — Core Shmorth C11 VM, modules, docs, and test suite
+- `Book/` — The complete 14-chapter *Programming Shmorth & iSHMORTH* book (bundled in-app)
+- `Tutorials/` — Quick-start interactive markdown tutorials (`01`–`09`)
+- `StarterFiles/` — 11 sample apps (`notes-app.sth`, `habit-tracker.sth`, `sensor-studio.sth`, `ios-dashboard.sth`, `rpn-calc.sth`, `tip-splitter.sth`, `unit-converter.sth`, `pomodoro.sth`, `api-smoke-test.sth`, `ui-demo.sth`, `math-demo.sth`)
+- `src/` — SwiftUI IDE, editor, console, Book Reader, Stack Lab, Challenges, Dictionary, Inspector, iOS/UI/OBJC bridges, and App Intents
+- `ShmorthKit/` & `CShmorthBridge/` — Swift 6 wrapper and C11 capture/registration bridge (`Package.swift`)
+- `shmorth/` — Core C11 Shmorth VM, `shmucc` AOT object compiler, C/Shmorth modules, CLI docs, and test suite
 - `PreviewExtension/` — Quick Look preview extension for `.sth` files
-- `StarterFiles/` — Built-in sample scripts (RPN calculator, tip splitter, unit converter, Pomodoro timer, math & UI demos)
-- `Tutorials/` — Interactive markdown tutorials bundled in the app
 - `project.yml` — XcodeGen project specification
 
 ## Requirements & Building
@@ -35,10 +46,16 @@ An interactive iOS, iPadOS, and Mac Catalyst IDE, REPL, and SwiftUI app canvas f
 - **Platforms:** iOS 16.0+ / iPadOS 16.0+ / Mac Catalyst
 - **Tools:** Xcode 16.0+, Swift 6.0
 
-Open `iSHMORTH.xcodeproj` in Xcode and build the `iSHMORTH` scheme (which includes `ShmorthPreviewExtension`). If you modify `project.yml`, regenerate the project with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+Regenerate `iSHMORTH.xcodeproj` after modifying `project.yml` or adding new source folders with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```sh
 xcodegen generate
+```
+
+To build and test the standalone C11 CLI VM and module test suite:
+
+```sh
+make -C shmorth test
 ```
 
 ## Copyright & License

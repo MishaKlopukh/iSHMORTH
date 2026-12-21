@@ -36,6 +36,8 @@ final class ShmorthSession: ObservableObject {
     @Published private(set) var lastError: ShmorthErrorInfo?
     @Published private(set) var knownWords: Set<String> = []
     @Published private(set) var completionWords: [DocWord] = []
+    @Published private(set) var searchOrderNames: [String] = []
+    @Published private(set) var currentVocabName: String = "USER"
     @Published var editorText: String = ""
     private var currentSourceFile: String?
     private var lastErrorFile: String?
@@ -444,6 +446,12 @@ final class ShmorthSession: ObservableObject {
         isCompiling = vm.isCompiling
         base = vm.base
         trace = vm.trace
+        searchOrderNames = vm.searchOrder.compactMap(\.name)
+        if let cur = vm.rawContext.pointee.current, let namePtr = cur.pointee.name {
+            currentVocabName = String(cString: namePtr)
+        } else {
+            currentVocabName = "(none)"
+        }
 
         let docs = loadDocumentation()
         var words: Set<String> = []

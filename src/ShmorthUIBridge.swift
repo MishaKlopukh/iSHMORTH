@@ -340,6 +340,12 @@ final class ShmorthUIStore: ObservableObject {
                 case .hstack(let cid, var c): strip(from: &c); list[i] = .hstack(id: cid, children: c)
                 case .zstack(let cid, var c): strip(from: &c); list[i] = .zstack(id: cid, children: c)
                 case .scroll(let cid, var c): strip(from: &c); list[i] = .scroll(id: cid, children: c)
+                case .hscroll(let cid, var c): strip(from: &c); list[i] = .hscroll(id: cid, children: c)
+                case .form(let cid, var c): strip(from: &c); list[i] = .form(id: cid, children: c)
+                case .list(let cid, var c): strip(from: &c); list[i] = .list(id: cid, children: c)
+                case .tabView(let cid, var c): strip(from: &c); list[i] = .tabView(id: cid, children: c)
+                case .menu(let cid, let t, var c): strip(from: &c); list[i] = .menu(id: cid, title: t, children: c)
+                case .navLink(let cid, let t, var c): strip(from: &c); list[i] = .navLink(id: cid, title: t, children: c)
                 case .section(let cid, let t, var c): strip(from: &c); list[i] = .section(id: cid, title: t, children: c)
                 case .disclosure(let cid, let t, let e, var c): strip(from: &c); list[i] = .disclosure(id: cid, title: t, isExpanded: e, children: c)
                 default: break
@@ -457,6 +463,10 @@ final class ShmorthUIStore: ObservableObject {
                 node = .button(id: id, label: value, action: action)
             case .field(let id, let placeholder, _, let action):
                 node = .field(id: id, placeholder: placeholder, text: value, action: action)
+            case .secureField(let id, let placeholder, _, let action):
+                node = .secureField(id: id, placeholder: placeholder, text: value, action: action)
+            case .textEditor(let id, _):
+                node = .textEditor(id: id, text: value)
             case .toggle(let id, _, let isOn, let action):
                 node = .toggle(id: id, label: value, isOn: isOn, action: action)
             default:
@@ -471,6 +481,8 @@ final class ShmorthUIStore: ObservableObject {
         case .text(_, let content, _): return content
         case .button(_, let label, _): return label
         case .field(_, _, let text, _): return text
+        case .secureField(_, _, let text, _): return text
+        case .textEditor(_, let text): return text
         case .toggle(_, let label, _, _): return label
         case .slider(_, let label, _, _, _, _): return label
         default: return ""
@@ -527,16 +539,26 @@ final class ShmorthUIStore: ObservableObject {
 
     func setFieldText(id: Int64, text: String) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .field(let id, let placeholder, _, let action) = node {
+            switch node {
+            case .field(let id, let placeholder, _, let action):
                 node = .field(id: id, placeholder: placeholder, text: text, action: action)
+            case .secureField(let id, let placeholder, _, let action):
+                node = .secureField(id: id, placeholder: placeholder, text: text, action: action)
+            default:
+                break
             }
         }
     }
 
     func setFieldAction(id: Int64, action: String) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .field(let id, let placeholder, let text, _) = node {
+            switch node {
+            case .field(let id, let placeholder, let text, _):
                 node = .field(id: id, placeholder: placeholder, text: text, action: action)
+            case .secureField(let id, let placeholder, let text, _):
+                node = .secureField(id: id, placeholder: placeholder, text: text, action: action)
+            default:
+                break
             }
         }
     }

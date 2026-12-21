@@ -1,233 +1,193 @@
-# 09 — iOS APIs & Complete App Bridges
+# iOS APIs & Complete App Bridges
+> Device, storage, networking, sensors, 2D drawing, SwiftUI, and Objective-C runtime
 
-iSHMORTH exposes both **curated Swift/iOS vocabularies** and a **dynamic Objective-C runtime bridge (`OBJC`)** so you can build full iOS apps directly in Shmorth.
+iSHMORTH exposes **curated Swift/iOS vocabularies** alongside a **dynamic Objective-C runtime bridge (`OBJC`)** so you can build complete native iOS apps directly in Shmorth.
 
----
+## Device, Haptics, Clipboard, Speech & App Info
 
-## 1. Device, Haptics, Clipboard, Speech, URL, App
+Use `ALSO STRING` for `S" ..."` literals, `TYPE CR` to print returned C strings, and `F.` (from `ALSO FLOAT`) to print floating-point numbers:
 
 ```forth
+ALSO STRING ALSO FLOAT
+
 ALSO DEVICE
-DEVICE NAME .
-DEVICE MODEL .
-DEVICE OS-VERSION .
-DEVICE BATTERY .
+NAME TYPE CR
+MODEL TYPE CR
+OS-VERSION TYPE CR
+BATTERY F. CR
+PREVIOUS
 
 ALSO HAPTIC
-HAPTIC MEDIUM
-HAPTIC SUCCESS
+MEDIUM
+SUCCESS
+PREVIOUS
 
 ALSO PASTEBOARD
-"hello clipboard" PASTEBOARD SET
-PASTEBOARD GET .
+S" hello clipboard" SET
+GET TYPE CR
+PREVIOUS
 
 ALSO SPEECH
-"Hello from Shmorth" SPEECH SAY
-
-ALSO URL
-"https://example.com" URL OPEN DROP
+S" Hello from Shmorth" SAY
+PREVIOUS
 
 ALSO APP
-APP VERSION .
-APP BUNDLE-ID .
+VERSION TYPE CR
+BUNDLE-ID TYPE CR
+PREVIOUS
+
+PREVIOUS PREVIOUS
 ```
 
-## 2. Persistent Storage: `DEFAULTS`, `KEYCHAIN`, `SQLITE`
+## Persistent Storage: DEFAULTS, KEYCHAIN & SQLITE
+
+Store settings in `UserDefaults`, secrets in the iOS `Keychain`, and relational tables in `SQLite`:
 
 ```forth
+ALSO STRING
+
 \ UserDefaults (settings)
 ALSO DEFAULTS
-"theme" "dark" DEFAULTS SET-STR
-"theme" DEFAULTS GET-STR .
+S" theme" S" dark" SET-STR
+S" theme" GET-STR TYPE CR
+PREVIOUS
 
 \ Keychain (secrets)
 ALSO KEYCHAIN
-"api-token" "secret-123" KEYCHAIN SET DROP
-"api-token" KEYCHAIN GET .
+S" api-token" S" secret-123" SET DROP
+S" api-token" GET TYPE CR
+S" api-token" DELETE DROP
+PREVIOUS
 
 \ SQLite (structured data)
 ALSO SQLITE
-"app.db" SQLITE OPEN DROP
-"CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT)" SQLITE EXEC DROP
-"INSERT INTO notes (body) VALUES ('hi')" SQLITE EXEC DROP
-"SELECT id, body FROM notes" SQLITE QUERY .
-SQLITE CLOSE
+S" :memory:" OPEN DROP
+S" CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT)" EXEC DROP
+S" INSERT INTO notes (body) VALUES ('hi from sqlite')" EXEC DROP
+S" SELECT id, body FROM notes" QUERY TYPE CR
+CLOSE
+PREVIOUS
+
+PREVIOUS
 ```
 
-## 3. Networking (`NET`) & Timers (`TIMER`)
+## Async HTTPS Networking (NET) & Non-Blocking Timers (TIMER)
+
+`NET` performs asynchronous `URLSession` requests and runs a Shmorth callback string on completion; `TIMER` schedules non-blocking main-thread callbacks:
 
 ```forth
+ALSO STRING ALSO FLOAT
+
 ALSO NET
-: ON-FETCH  NET STATUS .  NET BODY . ;
-"https://api.github.com/zen" "ON-FETCH" NET GET
+: ON-FETCH ( -- )
+    ." HTTP " STATUS . CR
+    BODY TYPE CR ;
+S" https://api.github.com/zen" S" ON-FETCH" GET
+PREVIOUS
 
 ALSO TIMER
-2.0 "\"tick\" ." TIMER AFTER DROP
+2 S>F S" .\" timer tick!\" CR" AFTER DROP
+PREVIOUS
+
+PREVIOUS PREVIOUS
 ```
 
-## 4. Lifecycle & Deep Links (`LIFECYCLE`)
+## App Lifecycle & Deep Links (LIFECYCLE)
+
+Register Shmorth snippets to run when the app enters the foreground, enters the background, or opens a custom URL:
 
 ```forth
-ALSO LIFECYCLE
-"\"resumed\" ." LIFECYCLE ON-FOREGROUND
-"\"paused\" ." LIFECYCLE ON-BACKGROUND
-"\"url: \" LIFECYCLE LAST-URL + ." LIFECYCLE ON-OPEN-URL
+ALSO STRING ALSO LIFECYCLE
+S" .\" resumed\" CR" ON-FOREGROUND
+S" .\" paused\" CR" ON-BACKGROUND
+S" .\" url: \" LAST-URL TYPE CR" ON-OPEN-URL
+PREVIOUS PREVIOUS
 ```
 
-## 5. Sensors & Media (`LOCATION`, `MOTION`, `AUDIO`)
+## Sensors & Audio (LOCATION, MOTION, AUDIO)
+
+Read CoreLocation GPS coordinates, 30 Hz CoreMotion accelerometer/gyroscope axes, and play or record audio:
 
 ```forth
+ALSO FLOAT
+
 ALSO LOCATION
-LOCATION AUTH
-LOCATION START
-LOCATION LAT .  LOCATION LON .
+AUTH
+START
+LAT F. LON F. CR
+PREVIOUS
 
 ALSO MOTION
-MOTION START
-MOTION ACCEL-X .  MOTION ACCEL-Y .  MOTION ACCEL-Z .
+START
+ACCEL-X F. ACCEL-Y F. ACCEL-Z F. CR
+STOP
+PREVIOUS
 
-ALSO AUDIO
-"sound.wav" AUDIO PLAY-FILE DROP
-AUDIO STOP
+PREVIOUS
 ```
 
-## 6. 2D Vector Drawing (`CANVAS`)
+## 2D Vector Drawing (CANVAS)
+
+Draw lines, stroked/filled rectangles, circles, and positioned text onto a dedicated 2D vector sheet:
 
 ```forth
-ALSO CANVAS
-CANVAS CLEAR
-"Sketch" CANVAS TITLE
-20.0 20.0 180.0 100.0 "blue" CANVAS FILL-RECT
-110.0 70.0 40.0 "yellow" CANVAS FILL-CIRCLE
-30.0 140.0 "Hello Canvas" "primary" 18.0 CANVAS TEXT
-CANVAS SHOW
+ALSO STRING ALSO FLOAT ALSO CANVAS
+CLEAR
+S" Sketch" TITLE
+20 S>F 20 S>F 180 S>F 100 S>F S" blue" FILL-RECT
+110 S>F 70 S>F 40 S>F S" yellow" FILL-CIRCLE
+30 S>F 140 S>F S" Hello Canvas" S" primary" 18 S>F TEXT
+SHOW
+PREVIOUS PREVIOUS PREVIOUS
 ```
 
-## 7. Expanded SwiftUI (`UI`)
+## Multi-Screen SwiftUI, Charts, Maps & WebKit
 
-New containers, controls, and modifiers:
-- **Containers** (closed with `END`): `ZSTACK`, `SCROLL`, `SECTION`, `DISCLOSURE`
-- **Controls**: `SECURE-FIELD`, `TEXT-EDITOR`, `STEPPER`, `PICKER`, `DATE-PICKER`, `PROGRESS`, `SPINNER`, `LINK`, `LABEL`, `SHAPE`, `ALERT`
-- **State**: `GET-INT`, `SET-INT`, `GET-DATE`, `SET-DATE`, `GET-PROGRESS`, `SET-PROGRESS`, `SET-FLAG`, `SET-VAL`, `REMOVE-NODE`
-- **Modifiers**: `SET-FG`, `SET-BG`, `SET-PAD`, `SET-RADIUS`, `SET-OPACITY`, `SET-FRAME`, `SET-FONT-SIZE`, `SET-BOLD`, `SET-HIDDEN`, `SET-DISABLED`, `SET-BORDER`, `SET-SHADOW`, `SET-ROTATE`, `SET-SCALE`, `SET-OFFSET`
-
-## 8. Dynamic Objective-C Runtime (`OBJC`)
-
-Call any Objective-C class or method at runtime:
+Build tabbed and navigable interfaces with `UI`, or present interactive `CHART`, `MAP`, and `WEB` sheets:
 
 ```forth
-ALSO OBJC
-"UIDevice" OBJC CLASS
-"currentDevice" OBJC SEND0
-"name" OBJC SEND0
-OBJC NS->STR .
+ALSO STRING ALSO FLOAT ALSO CHART
+CLEAR
+S" Quarterly Sales" TITLE
+S" Q1" 12 S>F BAR
+S" Q2" 19 S>F BAR
+S" Q3" 15 S>F BAR
+SHOW
+PREVIOUS PREVIOUS PREVIOUS
 ```
 
-Collection helpers: `ARRAY-COUNT`, `ARRAY-AT`, `DICT-GET`, `DICT-SET`, `DICT-KEYS`.
-Dispatch words: `SEND0`, `SEND1`, `SEND2`, `SEND-INT0`, `SEND-INT1`, `SEND-REAL0`, `SEND-REAL1`, `SEND-VOID0`, `SEND-VOID1`, `SEND-VOID2`, `SEND-INT-VOID1`, `SEND-REAL-VOID1`.
-KVC: `KVC-GET`, `KVC-SET`.
-
----
-
-## 9. System, Web, Contacts, Maps & Charts
-
 ```forth
-\ Network reachability (NWPathMonitor)
-ALSO REACHABILITY
-REACHABILITY START
-REACHABILITY CONNECTED? .  REACHABILITY WIFI? .
-
-\ Document picker
-ALSO DOCPICKER
-"DOCPICKER LAST-PATH ." DOCPICKER OPEN
-
-\ Photos picker
-ALSO PHOTOS
-"PHOTOS LAST-PATH ." PHOTOS PICK
-
-\ Calendar & Reminders (EventKit)
-ALSO EVENTKIT
-EVENTKIT AUTH
-"Buy milk" EVENTKIT REMINDER-ADD DROP
-7 EVENTKIT EVENT-COUNT .
-
-\ Contacts
-ALSO CONTACTS
-CONTACTS AUTH
-CONTACTS COUNT .
-
-\ MapKit sheet
-ALSO MAP
-MAP CLEAR
-"SF" MAP TITLE
-37.7749 -122.4194 0.05 MAP REGION
-"City Hall" 37.7793 -122.4193 MAP PIN
-MAP SHOW
-
-\ Swift Charts sheet
-ALSO CHART
-CHART CLEAR
-"Sales" CHART TITLE
-"Q1" 12.0 CHART BAR
-"Q2" 19.0 CHART BAR
-"Q3" 15.0 CHART LINE
-CHART SHOW
-
-\ WebKit sheet (WKWebView)
-ALSO WEB
-"Docs" WEB TITLE
-"<h1>Hello from Shmorth WebKit</h1>" WEB LOAD-HTML
-WEB SHOW
+ALSO STRING ALSO FLOAT ALSO MAP
+CLEAR
+S" San Francisco" TITLE
+S" 37.7749" STRREAL DROP S" -122.4194" STRREAL DROP S" 0.05" STRREAL DROP REGION
+S" City Hall" S" 37.7793" STRREAL DROP S" -122.4193" STRREAL DROP PIN
+SHOW
+PREVIOUS PREVIOUS PREVIOUS
 ```
 
-`OBJC` also supports `NSValue` struct boxing: `POINT->NS`, `NS->POINT`, `SIZE->NS`, `NS->SIZE`, `RECT->NS`, `NS->RECT`.
+```forth
+ALSO STRING ALSO WEB
+S" Web Preview" TITLE
+S" <h2>Hello from Shmorth WebKit</h2><p>Rendered in WKWebView.</p>" LOAD-HTML
+SHOW
+PREVIOUS PREVIOUS
+```
 
----
+## Dynamic Objective-C Runtime (OBJC)
 
-## 10. Hardware, Multi-Screen UI & Block Callbacks
+Look up any Objective-C class, send selectors dynamically, inspect collections, and create Objective-C block callbacks:
 
 ```forth
-\ Camera QR / Barcode scanner
-ALSO CAMERA
-"CAMERA LAST-CODE ." CAMERA SCAN
+ALSO STRING ALSO OBJC
+S" UIDevice" CLASS
+S" currentDevice" SEND0
+S" name" SEND0
+NS->STR TYPE CR
 
-\ Speech-to-Text (STT)
-ALSO STT
-STT AUTH
-STT START DROP
-STT TEXT .
-STT STOP
-
-\ Bluetooth LE (BLE)
-ALSO BLE
-BLE START
-BLE COUNT .
-BLE DEVICES .
-
-\ SwiftUI Multi-Screen & Pickers
-ALSO UI
-UI TABVIEW
-  UI VSTACK
-    "Home" UI HEADER DROP
-    "Open Details" UI NAV-LINK
-      "Detail Screen" UI TEXT DROP
-    UI END
-  UI END
-  UI VSTACK
-    "Settings" UI HEADER DROP
-    "Accent" "#007AFF" "" UI COLOR-PICKER DROP
-    "More" UI MENU
-      "Ping" "ALSO HAPTIC HAPTIC LIGHT" UI BUTTON DROP
-    UI END
-  UI END
-UI END
-"Tap Me" UI TEXT
-DUP "\"tapped!\" ." UI TAP-ACTION
-DROP
-
-\ Objective-C Block Callbacks
-ALSO OBJC
-"\"block fired!\" ." OBJC MAKE-BLOCK0
-DUP OBJC CALL-BLOCK0
-OBJC RELEASE
+S" .\" block fired!\" CR" MAKE-BLOCK0
+DUP CALL-BLOCK0
+RELEASE
+CLEAR
+PREVIOUS PREVIOUS
 ```

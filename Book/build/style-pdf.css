@@ -1,0 +1,343 @@
+
+@page {
+  size: letter;
+  margin: 0.72in 0.68in 0.78in 0.68in;
+  @top-left {
+    content: "Programming Shmorth & iSHMORTH";
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 7.5pt;
+    color: #94a3b8;
+    letter-spacing: 0.03em;
+  }
+  @top-right {
+    content: "Complete Guide & Reference";
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 7.5pt;
+    color: #94a3b8;
+  }
+  @bottom-center {
+    content: counter(page);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 8.5pt;
+    color: #64748b;
+  }
+}
+
+@page :first {
+  margin: 0;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  font-size: 9.8pt;
+  line-height: 1.56;
+  color: #1e293b;
+  margin: 0;
+  padding: 0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Cover page */
+header#title-block-header {
+  height: 11in;
+  width: 8.5in;
+  padding: 1.35in 0.95in 0.95in 0.95in;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(155deg, #0f172a 0%, #1e293b 62%, #1d4ed8 100%);
+  color: #f8fafc;
+  page-break-after: always;
+  break-after: page;
+  position: relative;
+}
+
+header#title-block-header::before {
+  content: "COMPLETE GUIDE & REFERENCE MANUAL";
+  font-size: 8.5pt;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #93c5fd;
+  margin-bottom: 20px;
+}
+
+header#title-block-header h1.title {
+  font-size: 38pt;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin: 0 0 18px 0;
+  border: none;
+  padding: 0;
+}
+
+header#title-block-header p.subtitle {
+  font-size: 14pt;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #cbd5e1;
+  margin: 0 0 36px 0;
+  max-width: 5.8in;
+}
+
+header#title-block-header p.author {
+  font-size: 11pt;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin: 0;
+  padding-top: 24px;
+  border-top: 2px solid rgba(147, 197, 253, 0.45);
+  max-width: 3.4in;
+}
+
+header#title-block-header p.date {
+  font-size: 9.5pt;
+  color: #94a3b8;
+  margin: 6px 0 0 0;
+}
+
+/* Table of Contents */
+nav#TOC {
+  page-break-after: always;
+  break-after: page;
+}
+
+nav#TOC::before {
+  content: "Contents";
+  display: block;
+  font-size: 22pt;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #2563eb;
+}
+
+nav#TOC ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+nav#TOC > ul > li {
+  margin-top: 8px;
+  margin-bottom: 2px;
+}
+
+nav#TOC > ul > li > a {
+  font-weight: 700;
+  font-size: 9.5pt;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+nav#TOC > ul > li > ul {
+  padding-left: 14px;
+  margin-top: 2px;
+}
+
+nav#TOC > ul > li > ul > li > a {
+  font-weight: 400;
+  font-size: 8.3pt;
+  color: #475569;
+  text-decoration: none;
+}
+
+/* Headings */
+h1 {
+  font-size: 20pt;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0 0 12px 0;
+  padding-bottom: 8px;
+  border-bottom: 2.5px solid #2563eb;
+  page-break-before: always;
+  break-before: page;
+}
+
+h2 {
+  font-size: 13.5pt;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 22px 0 8px 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #e2e8f0;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+h3 {
+  font-size: 10.8pt;
+  font-weight: 700;
+  color: #1d4ed8;
+  margin: 15px 0 5px 0;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+h4 {
+  font-size: 9.8pt;
+  font-weight: 700;
+  color: #334155;
+  margin: 12px 0 4px 0;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+p {
+  margin: 0 0 8px 0;
+}
+
+a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+ul, ol {
+  margin: 4px 0 10px 0;
+  padding-left: 20px;
+}
+
+li {
+  margin-bottom: 3px;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  margin: 16px 0;
+}
+
+/* Inline code & code blocks */
+code {
+  font-family: "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 8.3pt;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+pre {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 3.5px solid #2563eb;
+  border-radius: 5px;
+  padding: 9px 11px;
+  margin: 9px 0 11px 0;
+  overflow-x: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 7.9pt;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px 0;
+  font-size: 8.1pt;
+  line-height: 1.38;
+  table-layout: auto;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+th {
+  background: #0f172a;
+  color: #f8fafc;
+  font-weight: 700;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid #0f172a;
+  font-size: 7.9pt;
+}
+
+td {
+  padding: 5px 8px;
+  border: 1px solid #e2e8f0;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+td code {
+  font-size: 7.6pt;
+  background: #eff6ff;
+  color: #1e3a8a;
+  padding: 0.5px 3px;
+}
+
+/* Blockquotes & Callouts */
+blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 3.5px solid #94a3b8;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 0 5px 5px 0;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.callout {
+  margin: 11px 0;
+  padding: 9px 13px;
+  border-left: 4px solid #2563eb;
+  background: #eff6ff;
+  border-radius: 0 6px 6px 0;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.callout-title {
+  font-size: 7.5pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+  color: #1d4ed8;
+}
+
+.callout p:last-child { margin-bottom: 0; }
+.callout-tip { border-left-color: #059669; background: #ecfdf5; }
+.callout-tip .callout-title { color: #047857; }
+.callout-important { border-left-color: #7c3aed; background: #f5f3ff; }
+.callout-important .callout-title { color: #6d28d9; }
+.callout-warning { border-left-color: #d97706; background: #fffbeb; }
+.callout-warning .callout-title { color: #b45309; }
+.callout-caution { border-left-color: #dc2626; background: #fef2f2; }
+.callout-caution .callout-title { color: #b91c1c; }

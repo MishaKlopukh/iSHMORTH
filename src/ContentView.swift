@@ -22,6 +22,9 @@ struct ContentView: View {
     @State private var showInspector = false
     @State private var docsInitialQuery = ""
     @State private var showTutorials = false
+    @State private var learningInitialTab: LearningTab = .book
+    @State private var learningInitialChapter: String? = nil
+    @State private var learningInitialSearch: String = ""
     @FocusState private var isInputFocused: Bool
     @Environment(\.openWindow) private var openWindow
 
@@ -69,9 +72,12 @@ struct ContentView: View {
                             }
 
                             Button {
+                                learningInitialTab = .book
+                                learningInitialChapter = nil
+                                learningInitialSearch = ""
                                 showTutorials = true
                             } label: {
-                                Label("Tutorials", systemImage: "graduationcap")
+                                Label("Learn", systemImage: "graduationcap")
                             }
 
                             Button {
@@ -103,6 +109,25 @@ struct ContentView: View {
                                 }
 
                                 Divider()
+
+                                Button {
+                                    learningInitialTab = .stackLab
+                                    learningInitialChapter = nil
+                                    learningInitialSearch = ""
+                                    showTutorials = true
+                                } label: {
+                                    Label(
+                                        "Visual Stack Lab", systemImage: "sparkles.rectangle.stack")
+                                }
+
+                                Button {
+                                    learningInitialTab = .challenges
+                                    learningInitialChapter = nil
+                                    learningInitialSearch = ""
+                                    showTutorials = true
+                                } label: {
+                                    Label("Coding Challenges", systemImage: "checkmark.seal")
+                                }
 
                                 Button {
                                     showInspector = true
@@ -163,13 +188,23 @@ struct ContentView: View {
                                     appendToken(word)
                                 }
                             },
+                            onOpenInBook: { vocabName, wordName in
+                                learningInitialTab = .book
+                                learningInitialChapter = BookLoader.chapterFilename(
+                                    forVocabulary: vocabName)
+                                learningInitialSearch = wordName
+                                showTutorials = true
+                            },
                             onClose: {
                                 showDocs = false
                             }
                         )
                     }
                     .sheet(isPresented: $showTutorials) {
-                        TutorialsSheet(
+                        LearningCenterSheet(
+                            initialTab: learningInitialTab,
+                            initialBookChapterFilename: learningInitialChapter,
+                            initialBookSearch: learningInitialSearch,
                             onRunCode: { code in
                                 withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
                                     if consoleDetent == .collapsed {
