@@ -450,35 +450,35 @@ struct StackLabView: View {
                         .stroke(Color.secondary.opacity(0.25))
                 )
 
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Button {
                     model.reparseCurrentSource()
                 } label: {
-                    Label("Load into Stepper", systemImage: "arrow.clockwise")
+                    Label("Load", systemImage: "arrow.clockwise")
                         .font(.caption.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.mini)
 
                 Spacer()
 
                 Button {
                     onRunInConsole(model.sourceCode)
                 } label: {
-                    Label("Run in Console", systemImage: "terminal")
+                    Label("Console", systemImage: "terminal")
                         .font(.caption)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.mini)
 
                 Button {
                     onOpenInEditor("stack-lab.sth", model.sourceCode)
                 } label: {
-                    Label("Edit File", systemImage: "square.and.pencil")
+                    Label("Editor", systemImage: "square.and.pencil")
                         .font(.caption)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.mini)
             }
         }
         .padding(12)
@@ -487,13 +487,14 @@ struct StackLabView: View {
     }
 
     private var transportBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Button {
                 model.reset()
             } label: {
                 Image(systemName: "backward.end.fill")
             }
             .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(model.stepIndex == 0 && model.errorMessage == nil)
             .accessibilityLabel("Reset")
 
@@ -503,6 +504,7 @@ struct StackLabView: View {
                 Image(systemName: "backward.frame.fill")
             }
             .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(model.stepIndex == 0)
             .accessibilityLabel("Step Backward")
 
@@ -510,9 +512,10 @@ struct StackLabView: View {
                 model.stepForward()
             } label: {
                 Label("Step", systemImage: "forward.frame.fill")
-                    .fontWeight(.semibold)
+                    .font(.caption.weight(.semibold))
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.small)
             .disabled(model.stepIndex >= model.tokens.count || model.errorMessage != nil)
 
             Button {
@@ -521,6 +524,7 @@ struct StackLabView: View {
                 Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
             }
             .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(model.tokens.isEmpty)
             .accessibilityLabel(model.isPlaying ? "Pause" : "Auto-Play")
 
@@ -530,12 +534,13 @@ struct StackLabView: View {
                 Image(systemName: "forward.end.fill")
             }
             .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(model.stepIndex >= model.tokens.count || model.errorMessage != nil)
             .accessibilityLabel("Run All")
 
             Spacer()
 
-            Text("Step \(model.stepIndex) / \(model.tokens.count)")
+            Text("\(model.stepIndex)/\(model.tokens.count)")
                 .font(.system(.caption, design: .monospaced).weight(.semibold))
                 .foregroundColor(.secondary)
         }
@@ -1213,7 +1218,7 @@ private struct ChallengeDetailView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
 
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Button {
                         let res = ChallengeGrader.grade(challenge, userCode: code)
                         outcome = res
@@ -1222,10 +1227,10 @@ private struct ChallengeDetailView: View {
                         }
                     } label: {
                         Label("Check Solution", systemImage: "checkmark.circle.fill")
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity)
+                            .font(.subheadline.weight(.semibold))
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
 
                     Button {
                         let firstTest = challenge.tests.first?.testScript ?? ""
@@ -1233,8 +1238,12 @@ private struct ChallengeDetailView: View {
                         onStepInLab(combined)
                     } label: {
                         Label("Step in Lab", systemImage: "forward.frame")
+                            .font(.subheadline)
                     }
                     .buttonStyle(.bordered)
+                    .controlSize(.small)
+
+                    Spacer()
                 }
 
                 DisclosureGroup("Need a Hint?", isExpanded: $showHint) {

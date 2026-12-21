@@ -25,7 +25,7 @@ final class ShmorthTimerManager {
     private var timers: [Int64: Timer] = [:]
     private var nextID: Int64 = 1
 
-    func schedule(seconds: TimeInterval, repeats: Bool, action: String, runAction: @escaping @MainActor (String) -> Void) -> Int64 {
+    func schedule(seconds: TimeInterval, repeats: Bool, actionXT: Int64, runAction: @escaping @MainActor (Int64) -> Void) -> Int64 {
         let id = nextID
         nextID += 1
         let timer = Timer.scheduledTimer(withTimeInterval: max(0.01, seconds), repeats: repeats) { [weak self] _ in
@@ -33,7 +33,9 @@ final class ShmorthTimerManager {
                 if !repeats {
                     self?.timers.removeValue(forKey: id)
                 }
-                runAction(action)
+                if actionXT != 0 {
+                    runAction(actionXT)
+                }
             }
         }
         timers[id] = timer
@@ -64,18 +66,25 @@ final class ShmorthNetManager {
     var lastError: String = ""
     var headers: [String: String] = [:]
 
+    func clear() {
+        lastStatus = 0
+        lastBody = ""
+        lastError = ""
+        headers.removeAll()
+    }
+
     func request(
         method: String,
         urlString: String,
         body: String?,
-        callbackAction: String?,
-        runAction: @escaping @MainActor (String) -> Void
+        callbackXT: Int64,
+        runAction: @escaping @MainActor (Int64) -> Void
     ) {
         guard let url = URL(string: urlString) else {
             lastStatus = 0
             lastBody = ""
             lastError = "Invalid URL: \(urlString)"
-            if let callbackAction, !callbackAction.isEmpty { runAction(callbackAction) }
+            if callbackXT != 0 { runAction(callbackXT) }
             return
         }
 
@@ -99,8 +108,8 @@ final class ShmorthNetManager {
                 self?.lastStatus = status
                 self?.lastBody = text
                 self?.lastError = errText
-                if let callbackAction, !callbackAction.isEmpty {
-                    runAction(callbackAction)
+                if callbackXT != 0 {
+                    runAction(callbackXT)
                 }
             }
         }.resume()
@@ -195,39 +204,39 @@ final class ShmorthSQLiteManager {
 final class ShmorthLifecycleManager {
     static let shared = ShmorthLifecycleManager()
 
-    var onForegroundAction: String?
-    var onBackgroundAction: String?
-    var onOpenURLAction: String?
+    var onForegroundXT: Int64 = 0
+    var onBackgroundXT: Int64 = 0
+    var onOpenURLXT: Int64 = 0
     var lastOpenedURL: String = ""
-    private var runner: (@MainActor (String) -> Void)?
+    private var runner: (@MainActor (Int64) -> Void)?
 
-    func bind(runner: @escaping @MainActor (String) -> Void) {
+    func bind(runner: @escaping @MainActor (Int64) -> Void) {
         self.runner = runner
     }
 
     func clear() {
-        onForegroundAction = nil
-        onBackgroundAction = nil
-        onOpenURLAction = nil
+        onForegroundXT = 0
+        onBackgroundXT = 0
+        onOpenURLXT = 0
         lastOpenedURL = ""
     }
 
     func handleForeground() {
-        if let action = onForegroundAction, !action.isEmpty {
-            runner?(action)
+        if onForegroundXT != 0 {
+            runner?(onForegroundXT)
         }
     }
 
     func handleBackground() {
-        if let action = onBackgroundAction, !action.isEmpty {
-            runner?(action)
+        if onBackgroundXT != 0 {
+            runner?(onBackgroundXT)
         }
     }
 
     func handleOpenURL(_ url: URL) {
         lastOpenedURL = url.absoluteString
-        if let action = onOpenURLAction, !action.isEmpty {
-            runner?(action)
+        if onOpenURLXT != 0 {
+            runner?(onOpenURLXT)
         }
     }
 }
@@ -240,24 +249,24 @@ func registerShmorthAppPrimitives(
     timerManager: ShmorthTimerManager,
     netManager: ShmorthNetManager,
     sqliteManager: ShmorthSQLiteManager,
-    runAction: @escaping @MainActor (String) -> Void
+    runAction: @escaping @MainActor (Int64) -> Void
 ) {
     // MARK: TIMER
     if let timer = makeAppVocabulary("TIMER", doc: "( -- ) Non-blocking main-thread timers", on: vm) {
-        vm.define("AFTER", doc: "( fsec action -- id ) Run action once after fsec seconds", in: timer) { vm in
-            let action = try vm.popString()
+        vm.define("AFTER", doc: "( fsec xt -- id ) Execute xt once after fsec seconds", in: timer) { vm in
+            let xt = try vm.pop()
             let sec = try vm.popReal()
             let id = MainActor.assumeIsolated {
-                timerManager.schedule(seconds: sec, repeats: false, action: action, runAction: runAction)
+                timerManager.schedule(seconds: sec, repeats: false, actionXT: xt, runAction: runAction)
             }
             try vm.push(id)
         }
 
-        vm.define("EVERY", doc: "( fsec action -- id ) Run action repeatedly every fsec seconds", in: timer) { vm in
-            let action = try vm.popString()
+        vm.define("EVERY", doc: "( fsec xt -- id ) Execute xt repeatedly every fsec seconds", in: timer) { vm in
+            let xt = try vm.pop()
             let sec = try vm.popReal()
             let id = MainActor.assumeIsolated {
-                timerManager.schedule(seconds: sec, repeats: true, action: action, runAction: runAction)
+                timerManager.schedule(seconds: sec, repeats: true, actionXT: xt, runAction: runAction)
             }
             try vm.push(id)
         }
@@ -289,37 +298,37 @@ func registerShmorthAppPrimitives(
             MainActor.assumeIsolated { netManager.headers.removeAll() }
         }
 
-        vm.define("GET", doc: "( url callbackAction -- ) Perform async HTTPS GET", in: net) { vm in
-            let cb = try vm.popString()
+        vm.define("GET", doc: "( url xt -- ) Perform async HTTPS GET and invoke xt (or 0)", in: net) { vm in
+            let xt = try vm.pop()
             let url = try vm.popString()
             MainActor.assumeIsolated {
-                netManager.request(method: "GET", urlString: url, body: nil, callbackAction: cb, runAction: runAction)
+                netManager.request(method: "GET", urlString: url, body: nil, callbackXT: xt, runAction: runAction)
             }
         }
 
-        vm.define("POST", doc: "( url body callbackAction -- ) Perform async HTTPS POST", in: net) { vm in
-            let cb = try vm.popString()
+        vm.define("POST", doc: "( url body xt -- ) Perform async HTTPS POST and invoke xt (or 0)", in: net) { vm in
+            let xt = try vm.pop()
             let body = try vm.popString()
             let url = try vm.popString()
             MainActor.assumeIsolated {
-                netManager.request(method: "POST", urlString: url, body: body, callbackAction: cb, runAction: runAction)
+                netManager.request(method: "POST", urlString: url, body: body, callbackXT: xt, runAction: runAction)
             }
         }
 
-        vm.define("PUT", doc: "( url body callbackAction -- ) Perform async HTTPS PUT", in: net) { vm in
-            let cb = try vm.popString()
+        vm.define("PUT", doc: "( url body xt -- ) Perform async HTTPS PUT and invoke xt (or 0)", in: net) { vm in
+            let xt = try vm.pop()
             let body = try vm.popString()
             let url = try vm.popString()
             MainActor.assumeIsolated {
-                netManager.request(method: "PUT", urlString: url, body: body, callbackAction: cb, runAction: runAction)
+                netManager.request(method: "PUT", urlString: url, body: body, callbackXT: xt, runAction: runAction)
             }
         }
 
-        vm.define("DELETE", doc: "( url callbackAction -- ) Perform async HTTPS DELETE", in: net) { vm in
-            let cb = try vm.popString()
+        vm.define("DELETE", doc: "( url xt -- ) Perform async HTTPS DELETE and invoke xt (or 0)", in: net) { vm in
+            let xt = try vm.pop()
             let url = try vm.popString()
             MainActor.assumeIsolated {
-                netManager.request(method: "DELETE", urlString: url, body: nil, callbackAction: cb, runAction: runAction)
+                netManager.request(method: "DELETE", urlString: url, body: nil, callbackXT: xt, runAction: runAction)
             }
         }
 
@@ -441,19 +450,19 @@ func registerShmorthAppPrimitives(
         let manager = ShmorthLifecycleManager.shared
         manager.bind(runner: runAction)
 
-        vm.define("ON-FOREGROUND", doc: "( action -- ) Run action when app enters foreground", in: lc) { vm in
-            let action = try vm.popString()
-            MainActor.assumeIsolated { manager.onForegroundAction = action }
+        vm.define("ON-FOREGROUND", doc: "( xt -- ) Execute xt when app enters foreground (0 to clear)", in: lc) { vm in
+            let xt = try vm.pop()
+            MainActor.assumeIsolated { manager.onForegroundXT = xt }
         }
 
-        vm.define("ON-BACKGROUND", doc: "( action -- ) Run action when app enters background", in: lc) { vm in
-            let action = try vm.popString()
-            MainActor.assumeIsolated { manager.onBackgroundAction = action }
+        vm.define("ON-BACKGROUND", doc: "( xt -- ) Execute xt when app enters background (0 to clear)", in: lc) { vm in
+            let xt = try vm.pop()
+            MainActor.assumeIsolated { manager.onBackgroundXT = xt }
         }
 
-        vm.define("ON-OPEN-URL", doc: "( action -- ) Run action when app opens a deep link URL", in: lc) { vm in
-            let action = try vm.popString()
-            MainActor.assumeIsolated { manager.onOpenURLAction = action }
+        vm.define("ON-OPEN-URL", doc: "( xt -- ) Execute xt when app opens a deep link URL (0 to clear)", in: lc) { vm in
+            let xt = try vm.pop()
+            MainActor.assumeIsolated { manager.onOpenURLXT = xt }
         }
 
         vm.define("LAST-URL", doc: "( -- cstr ) Last deep link URL opened by the app", in: lc) { vm in

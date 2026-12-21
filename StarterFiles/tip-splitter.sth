@@ -30,17 +30,17 @@ S" Per Person: $0.00" HEADER CONSTANT each-lbl
     S" Tip: $%.2f"        fmt-buf FSTRFORM tip-lbl SWAP SET-TEXT
     DROP ;
 
-bill-field   S" UPDATE-BILL" FIELD-ACTION
-tip-slider   S" UPDATE-BILL" SLIDER-ACTION
-split-slider S" UPDATE-BILL" SLIDER-ACTION
+bill-field   ' UPDATE-BILL FIELD-ACTION
+tip-slider   ' UPDATE-BILL SLIDER-ACTION
+split-slider ' UPDATE-BILL SLIDER-ACTION
 
 : CLEAR-BILL ( -- )
     bill-field S" " SET-TEXT
     UPDATE-BILL ;
 
 HSTACK
-    S" Calculate" S" UPDATE-BILL" BUTTON DROP
-    S" Clear"     S" CLEAR-BILL"  BUTTON DROP
+    S" Calculate" ' UPDATE-BILL BUTTON DROP
+    S" Clear"     ' CLEAR-BILL  BUTTON DROP
 END
 
 SHOW

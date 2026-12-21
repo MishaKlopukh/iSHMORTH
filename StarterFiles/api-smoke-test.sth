@@ -56,7 +56,7 @@ PREVIOUS
 S" === TIMER ===" SAY
 : ON-TIMER ( -- ) S" timer ok" TYPE CR ;
 ALSO TIMER
-1 S>F S" ON-TIMER" AFTER DROP
+1 S>F ' ON-TIMER AFTER DROP
 COUNT S" Active timers: %lld" buf STRFORM SAY
 PREVIOUS
 

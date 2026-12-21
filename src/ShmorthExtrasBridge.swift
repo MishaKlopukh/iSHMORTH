@@ -76,11 +76,16 @@ final class ShmorthEventKitManager {
 @MainActor
 final class ShmorthPhotosManager: NSObject, PHPickerViewControllerDelegate {
     var lastPath: String = ""
-    private var callbackAction: String?
-    private var runAction: (@MainActor (String) -> Void)?
+    private var callbackXT: Int64 = 0
+    private var runAction: (@MainActor (Int64) -> Void)?
 
-    func presentPicker(callbackAction: String, runAction: @escaping @MainActor (String) -> Void) {
-        self.callbackAction = callbackAction
+    func clear() {
+        lastPath = ""
+        callbackXT = 0
+    }
+
+    func presentPicker(callbackXT: Int64, runAction: @escaping @MainActor (Int64) -> Void) {
+        self.callbackXT = callbackXT
         self.runAction = runAction
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
@@ -114,8 +119,8 @@ final class ShmorthPhotosManager: NSObject, PHPickerViewControllerDelegate {
             let path = dest.path
             Task { @MainActor in
                 self?.lastPath = path
-                if let action = self?.callbackAction, !action.isEmpty {
-                    self?.runAction?(action)
+                if let xt = self?.callbackXT, xt != 0 {
+                    self?.runAction?(xt)
                 }
             }
         }
@@ -257,7 +262,7 @@ func registerShmorthExtrasPrimitives(
     photosManager: ShmorthPhotosManager,
     mapStore: ShmorthMapStore,
     chartStore: ShmorthChartStore,
-    runAction: @escaping @MainActor (String) -> Void
+    runAction: @escaping @MainActor (Int64) -> Void
 ) {
     // MARK: EVENTKIT
     if let ek = makeExtrasVocabulary("EVENTKIT", doc: "( -- ) Calendar and Reminders via EventKit", on: vm) {
@@ -289,9 +294,9 @@ func registerShmorthExtrasPrimitives(
 
     // MARK: PHOTOS
     if let ph = makeExtrasVocabulary("PHOTOS", doc: "( -- ) Photo library picker via PhotosUI", on: vm) {
-        vm.define("PICK", doc: "( callbackAction -- ) Open photo picker; saves selection to temp JPG", in: ph) { vm in
-            let cb = try vm.popString()
-            MainActor.assumeIsolated { photosManager.presentPicker(callbackAction: cb, runAction: runAction) }
+        vm.define("PICK", doc: "( xt -- ) Open photo picker; saves selection to temp JPG and invokes xt", in: ph) { vm in
+            let xt = try vm.pop()
+            MainActor.assumeIsolated { photosManager.presentPicker(callbackXT: xt, runAction: runAction) }
         }
         vm.define("LAST-PATH", doc: "( -- cstr ) File path of last picked photo", in: ph) { vm in
             let p = MainActor.assumeIsolated { photosManager.lastPath }

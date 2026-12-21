@@ -29,7 +29,7 @@ When your workspace is empty on first launch, iSHMORTH automatically copies 11 b
 
 ### The File Explorer Sidebar & Tab Bar
 
-- **Toggle Sidebar:** Tap the left sidebar icon (`sidebar.left`) at the left edge of the tab bar to show or hide the **EXPLORER** tree (especially handy on iPhone portrait screens).
+- **Responsive Sidebar & Compact Overlay Drawer:** Tap the left sidebar icon (`sidebar.left`) at the left edge of the tab bar to show or hide the **EXPLORER** tree. On regular-width iPad and Mac windows, Explorer sits alongside the editor as a split column; on compact iPhone screens, Explorer starts closed so your code editor gets 100% horizontal width and slides over as a tap-to-dismiss drawer that auto-closes as soon as you pick a file.
 - **Explorer Toolbar:**
   - **New File (`doc.badge.plus`):** Creates a new `.sth` file (automatically appending `.sth` and de-duplicating names if needed) and opens it in a tab.
   - **New Folder (`folder.badge.plus`):** Creates subfolders (e.g., `lib/`, `screens/`) for multi-file `INCLUDE` projects.
@@ -50,7 +50,7 @@ Unlike static regex highlighters, `ShmorthHighlighter` queries the **live VM dic
 
 | Syntax Element | Highlight Style | Examples |
 | --- | --- | --- |
-| **Core Keywords & Structure** | Bold **Purple** | `:`, `;`, `IF`, `ELSE`, `THEN`, `BEGIN`, `UNTIL`, `WHILE`, `REPEAT`, `DO`, `?DO`, `LOOP`, `+LOOP`, `I`, `J`, `LEAVE`, `EXIT`, `IMMEDIATE`, `CREATE`, `DOES>`, `VARIABLE`, `CONSTANT`, `VOCABULARY`, `DEFINITIONS`, `ONLY`, `ALSO`, `PREVIOUS`, `ABORT`, `QUIT`, `EVALUATE` |
+| **Core Keywords & Structure** | Bold **Purple** | `:`, `:NONAME`, `;`, `IF`, `ELSE`, `THEN`, `BEGIN`, `UNTIL`, `WHILE`, `REPEAT`, `DO`, `?DO`, `LOOP`, `+LOOP`, `I`, `J`, `LEAVE`, `EXIT`, `IMMEDIATE`, `CREATE`, `DOES>`, `VARIABLE`, `CONSTANT`, `VOCABULARY`, `DEFINITIONS`, `ONLY`, `ALSO`, `PREVIOUS`, `ABORT`, `QUIT`, `EVALUATE` |
 | **New Definition Name** | Bold **Pink** | Token immediately following `:` (e.g., `: REFRESH-UI`) |
 | **String Openers & Body** | **Purple** opener + **Green** text | `S" ..."`, `." ..."`, `ABORT" ..."`, `DOC" ..."` |
 | **Numeric Literals** | **Orange** | Signed integers (`42`, `-7`), floats, and hex (`0xFF`, `-0x10`) |
@@ -60,10 +60,10 @@ Unlike static regex highlighters, `ShmorthHighlighter` queries the **live VM dic
 > [!TIP]
 > **Typo Radar:** Because every valid word in the VM highlights **Blue** (or **Purple**), an uncolored plain-text identifier is an instant visual warning that you either misspelled a word or haven't defined it yet! (Smart quotes, smart dashes, auto-capitalization, and autocorrect are also disabled automatically — and even if you paste curly quotes `“...”` from Safari or Notes, `ShmorthSession` normalizes them to straight ASCII quotes `"` before evaluation!)
 
-### Live Autocomplete & Inline "Shmorth Doc" Lookup
+### Live Autocomplete & Direct "Shmorth Doc" Word Lookup
 
-- **Autocomplete Bar:** As you type any prefix in the editor, a horizontal bar appears above the status bar showing up to 12 matching words (exact prefix matches first, followed by substring matches). Each pill displays the **word name**, its **stack effect `( before -- after )`**, and its **vocabulary**. Tap a pill to complete the token in place.
-- **Inline Selection Lookup ("Shmorth Doc"):** Highlight/select any word in the editor to open the native iOS/macOS text selection menu and tap **Shmorth Doc** (`book` icon) — iSHMORTH opens the **Dictionary** filtered straight to that word!
+- **Autocomplete Bar:** As you type any prefix in the editor, a compact horizontal bar appears above the status bar showing up to 12 matching words (exact prefix matches first, followed by substring matches). Each pill displays the **word name**, its **stack effect `( before -- after )`**, and its **vocabulary**. Tap a pill to complete the token in place, or long-press / right-click any pill to inspect its Dictionary card!
+- **Direct Context-Menu Lookup ("Shmorth Doc: `<WORD>`"):** Select any word—or simply place the cursor on (or right-click) a word token—in the editor to open the native iOS/macOS edit menu and tap **Shmorth Doc: `<WORD>`**. iSHMORTH opens the **Dictionary** directly to that word's visual stack-effect teaching card (automatically preferring the active search-order vocabulary match when homonyms like `CLEAR` exist across vocabularies!).
 
 ### Find & Replace Bar
 
@@ -114,17 +114,20 @@ Inside the expanded Console:
 
 ---
 
-## 5.5 Built-In Learning Center & Dictionary
+## 5.5 Full-Window Learning Center (`Book & Lab`) & Dictionary
 
-- **Learn (`graduationcap` toolbar button):** Opens the 4-tab Learning Center:
-  1. **Book:** Full multi-part reader for this entire book with global search, chapter outline menu, formatted Markdown tables & callouts, and one-tap **Run**, **Step**, **Edit**, and **Copy** actions on every Shmorth code block.
-  2. **Tutorials:** Concise quick-start guided lessons (`01` through `09`) with **Run All in Console** and **Open All in Editor**.
-  3. **Stack Lab:** Interactive word-by-word visual execution stepper — step forward, step backward, or auto-play any expression while watching Data Stack cards, hex/float bit patterns, active search order, and word docstrings update at every token!
-  4. **Challenges:** 12 auto-graded hands-on coding exercises taking you from RPN basics to `CREATE`/`DOES>`, `FLOAT`, and `VOCABULARY`.
+- **Book & Lab (`graduationcap` toolbar button):** Opens the 4-tab Learning Center in a **full window** (never a cramped modal card!):
+  - **On iPadOS (Stage Manager / Split View) & Mac Catalyst:** Launches a dedicated resizable `Shmorth Book & Lab` window with a toggleable two-column split sidebar (Chapters / Tutorials on the left, wide full-height reader on the right) so you can keep the Book open right beside your IDE editor!
+  - **On iPhone:** Transitions cleanly into a full-window reader (tap **IDE** in the top-right corner—or tap **Run** / **Edit** on any code snippet—to jump straight back to the workspace).
+  - **Four Integrated Tabs:**
+    1. **Book:** Full multi-part reader for this entire book with global search across all 14 chapters & 570 words, chapter section outlines, formatted Markdown tables & callouts, and one-tap **Run**, **Step**, **Edit**, and **Copy** actions on every Shmorth code block.
+    2. **Tutorials:** Concise quick-start guided lessons (`01` through `09`) with **Run All** and **Open All in Editor**.
+    3. **Stack Lab:** Interactive word-by-word visual execution stepper — step forward, step backward, or auto-play any expression while watching Data Stack cards, hex/float bit patterns, active search order, and word docstrings update at every token!
+    4. **Challenges:** 12 auto-graded hands-on coding exercises taking you from RPN basics to `CREATE`/`DOES>`, `FLOAT`, and `VOCABULARY`.
 - **Dictionary (`book` toolbar button):** Live searchable browser of every vocabulary and word currently registered in the VM:
   - Filter by vocabulary pill (`ALL`, `USER`, `FORTH`, `UI`, `FLOAT`, ...) or search by word name, stack effect, or description.
   - Active search-order vocabularies show their priority badge (`#1`, `#2`, ...).
-  - Tap `+` to insert a word directly into the active Editor (or Console when full-screen), or tap a row to inspect its **Visual Stack Effect Diagram**, type legend, smart `ALSO <VOCAB>` helper, and direct Book Reference link!
+  - Tap `+` to insert a word directly into the active Editor (or Console when full-screen), or tap a row to inspect its **Visual Stack Effect Diagram**, type legend, smart `ALSO <VOCAB>` helper, and **Book Chapter** button (which opens the full-window Book scrolled straight to that word's reference section!).
 
 ---
 

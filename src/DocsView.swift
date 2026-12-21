@@ -16,9 +16,16 @@ struct DocVocab: Identifiable, Equatable {
     var searchOrderIndex: Int? = nil
 }
 
+struct DocsLookupRequest: Identifiable, Equatable {
+    let id = UUID()
+    let query: String
+    let autoInspectMatch: Bool
+}
+
 struct DocsSheet: View {
     @ObservedObject var session: ShmorthSession
     var initialSearchText: String = ""
+    var autoInspectInitialMatch: Bool = false
     var onInsertWord: (String) -> Void
     var onOpenInBook: ((String, String) -> Void)? = nil
     var onClose: (() -> Void)? = nil
@@ -32,12 +39,14 @@ struct DocsSheet: View {
     init(
         session: ShmorthSession,
         initialSearchText: String = "",
+        autoInspectInitialMatch: Bool = false,
         onInsertWord: @escaping (String) -> Void,
         onOpenInBook: ((String, String) -> Void)? = nil,
         onClose: (() -> Void)? = nil
     ) {
         self.session = session
         self.initialSearchText = initialSearchText
+        self.autoInspectInitialMatch = autoInspectInitialMatch
         self.onInsertWord = onInsertWord
         self.onOpenInBook = onOpenInBook
         self.onClose = onClose
@@ -129,9 +138,10 @@ struct DocsSheet: View {
                                             onInsertWord(word.name)
                                             closeSheet()
                                         } label: {
-                                            Image(systemName: "plus.circle.fill")
-                                                .font(.title3)
+                                            Image(systemName: "plus.circle")
+                                                .font(.callout)
                                                 .foregroundColor(.accentColor)
+                                                .padding(4)
                                         }
                                         .buttonStyle(.plain)
                                         .accessibilityLabel("Insert \(word.name)")
@@ -189,7 +199,43 @@ struct DocsSheet: View {
             }
         }
         .onAppear {
-            vocabs = session.loadDocumentation()
+            let loaded = session.loadDocumentation()
+            vocabs = loaded
+            applyInitialLookup(in: loaded)
+        }
+        .onChange(of: initialSearchText) { newQuery in
+            searchText = newQuery
+            if !newQuery.isEmpty {
+                applyInitialLookup(in: vocabs)
+            }
+        }
+    }
+
+    private func applyInitialLookup(in allVocabs: [DocVocab]) {
+        let target = initialSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !target.isEmpty else { return }
+        searchText = target
+        guard autoInspectInitialMatch else { return }
+
+        var exactMatches: [(word: DocWord, orderIndex: Int?)] = []
+        for vocab in allVocabs {
+            for word in vocab.words where word.name.caseInsensitiveCompare(target) == .orderedSame {
+                exactMatches.append((word, vocab.searchOrderIndex))
+            }
+        }
+        // Prefer the active search-order match (what Shmorth actually resolves right now!)
+        let best = exactMatches
+            .sorted { a, b in
+                switch (a.orderIndex, b.orderIndex) {
+                case (let ia?, let ib?): return ia < ib
+                case (_?, nil): return true
+                case (nil, _?): return false
+                case (nil, nil): return a.word.vocab < b.word.vocab
+                }
+            }
+            .first
+        if let best {
+            inspectedWord = best
         }
     }
 
@@ -429,32 +475,32 @@ private struct DocWordDetailView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
 
-                // Actions
-                VStack(spacing: 10) {
+                // Compact Actions
+                HStack(spacing: 8) {
                     Button {
                         onInsert(word.name)
                     } label: {
-                        Label("Insert \(word.name)", systemImage: "plus.circle.fill")
+                        Label("Insert", systemImage: "plus")
                             .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
 
                     if searchOrderIndex == nil {
                         Button {
                             onInsert("ALSO \(word.vocab) \(word.name)")
                         } label: {
-                            Label("Insert ALSO \(word.vocab) \(word.name)", systemImage: "sparkles")
-                                .frame(maxWidth: .infinity)
+                            Label("ALSO + Word", systemImage: "sparkles")
                         }
                         .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
 
                     Button(action: onOpenBook) {
-                        Label("Open \(word.vocab) Chapter in Shmorth Book", systemImage: "book.closed.fill")
-                            .frame(maxWidth: .infinity)
+                        Label("Book Chapter", systemImage: "book.closed")
                     }
                     .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
             }
             .padding(16)
@@ -518,7 +564,7 @@ private struct DocWordDetailView: View {
         case "addr", "ptr", "buf", "dst", "src", "base":
             return "64-bit memory address (`VARIABLE`, `CREATE ... ALLOT`, or `ARRAY ALLOC`)."
         case "xt":
-            return "Execution token (`word *` pointer obtained via `' WORD` or `['] WORD`)."
+            return "Execution token (`word *` pointer obtained via `' WORD`, `['] WORD`, or `:NONAME ... ;`; `0` = none/clear)."
         case "id":
             return "64-bit integer widget/timer ID returned when creating a `UI` node or `TIMER`."
         case "handle", "arrayhandle", "dicthandle", "valhandle", "reshandle", "elemhandle":

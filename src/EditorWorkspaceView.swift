@@ -14,7 +14,8 @@ struct EditorWorkspaceView: View {
     @State private var targetFolderForNewItem = ""
     @State private var showNewFolderAlert = false
     @State private var newFolderName = ""
-    @State private var showExplorer = true
+    @State private var showExplorer = false
+    @State private var didConfigureExplorer = false
     @State private var expandedFolders: Set<String> = []
     @State private var showFileImporter = false
     @State private var importErrorMessage: String?
@@ -30,6 +31,11 @@ struct EditorWorkspaceView: View {
     @State private var pendingJump: EditorJumpRequest?
     @State private var shortcutFileForSheet: WorkspaceFile?
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var isCompactWidth: Bool {
+        horizontalSizeClass == .compact
+    }
 
     private var activeFile: WorkspaceFile? {
         workspace.activeFile
@@ -61,9 +67,9 @@ struct EditorWorkspaceView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if showExplorer {
+            if showExplorer && !isCompactWidth {
                 fileExplorerSidebar
-                    .frame(width: 220)
+                    .frame(width: 200)
                 Divider()
             }
 
@@ -77,59 +83,98 @@ struct EditorWorkspaceView: View {
                 }
                 Divider()
 
-                if let file = activeFile {
-                    let matches = showSearchBar ? findRanges(in: file.content) : []
-                    let clampedIdx: Int? = matches.isEmpty ? nil : min(activeMatchIndex, matches.count - 1)
-                    ShmorthCodeEditor(
-                        text: Binding(
-                            get: { file.content },
-                            set: { workspace.updateContent($0, for: file.id) }
-                        ),
-                        knownWords: session.knownWords,
-                        cursorInfo: $cursorInfo,
-                        pendingInsertion: $pendingInsertion,
-                        pendingJump: pendingJump,
-                        searchMatches: matches,
-                        activeSearchIndex: clampedIdx,
-                        onLookupDoc: onLookupDoc,
-                        onToggleFind: {
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                showSearchBar.toggle()
+                ZStack(alignment: .leading) {
+                    VStack(spacing: 0) {
+                        if let file = activeFile {
+                            let matches = showSearchBar ? findRanges(in: file.content) : []
+                            let clampedIdx: Int? = matches.isEmpty ? nil : min(activeMatchIndex, matches.count - 1)
+                            ShmorthCodeEditor(
+                                text: Binding(
+                                    get: { file.content },
+                                    set: { workspace.updateContent($0, for: file.id) }
+                                ),
+                                knownWords: session.knownWords,
+                                cursorInfo: $cursorInfo,
+                                pendingInsertion: $pendingInsertion,
+                                pendingJump: pendingJump,
+                                searchMatches: matches,
+                                activeSearchIndex: clampedIdx,
+                                onLookupDoc: onLookupDoc,
+                                onToggleFind: {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        showSearchBar.toggle()
+                                    }
+                                },
+                                onRun: {
+                                    session.runFile(file, resetBeforeRun: false)
+                                },
+                                onCloseTab: {
+                                    workspace.closeTab(id: file.id)
+                                }
+                            )
+                            .background(Color(uiColor: .systemBackground))
+                        } else {
+                            Spacer()
+                            VStack(spacing: 8) {
+                                Image(systemName: "doc.text.magnifyingglass")
+                                    .font(.largeTitle)
+                                    .foregroundColor(.secondary)
+                                Text("No open tabs")
+                                    .font(.headline)
+                                    .foregroundColor(.secondary)
+                                Text("Tap the sidebar icon to browse files or + to create one.")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 16)
                             }
-                        },
-                        onRun: {
-                            session.runFile(file, resetBeforeRun: false)
-                        },
-                        onCloseTab: {
-                            workspace.closeTab(id: file.id)
+                            Spacer()
                         }
-                    )
-                    .background(Color(uiColor: .systemBackground))
-                } else {
-                    Spacer()
-                    VStack(spacing: 8) {
-                        Image(systemName: "doc.text.magnifyingglass")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary)
-                        Text("No open tabs")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-                        Text("Select a file from Explorer or press + to create one.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+
+                        if !completions.isEmpty {
+                            Divider()
+                            autocompleteBar
+                        }
+
+                        if let status = session.lastRunStatus {
+                            Divider()
+                            runStatusBar(status)
+                        }
                     }
-                    Spacer()
-                }
 
-                if !completions.isEmpty {
-                    Divider()
-                    autocompleteBar
-                }
+                    if showExplorer && isCompactWidth {
+                        Color.black.opacity(0.22)
+                            .ignoresSafeArea()
+                            .onTapGesture {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    showExplorer = false
+                                }
+                            }
 
-                if let status = session.lastRunStatus {
-                    Divider()
-                    runStatusBar(status)
+                        HStack(spacing: 0) {
+                            fileExplorerSidebar
+                                .frame(width: 210)
+                                .background(Color(uiColor: .systemBackground))
+                            Divider()
+                        }
+                        .shadow(color: .black.opacity(0.18), radius: 8, x: 3, y: 0)
+                        .transition(.move(edge: .leading))
+                    }
                 }
+            }
+        }
+        .onAppear {
+            if !didConfigureExplorer {
+                showExplorer = (horizontalSizeClass == .regular)
+                didConfigureExplorer = true
+            }
+        }
+        .onChange(of: horizontalSizeClass) { newSize in
+            if newSize == .compact {
+                showExplorer = false
+            } else if newSize == .regular && !didConfigureExplorer {
+                showExplorer = true
+                didConfigureExplorer = true
             }
         }
         .sheet(item: $shortcutFileForSheet) { file in
@@ -348,6 +393,11 @@ struct EditorWorkspaceView: View {
                     let isActive = file.id == activeFile?.id
                     Button {
                         workspace.openFile(id: file.id)
+                        if isCompactWidth {
+                            withAnimation(.easeInOut(duration: 0.16)) {
+                                showExplorer = false
+                            }
+                        }
                     } label: {
                         HStack(spacing: 5) {
                             Spacer().frame(width: 10)
@@ -407,27 +457,28 @@ struct EditorWorkspaceView: View {
                 Image(systemName: "sidebar.left")
                     .font(.caption.weight(.semibold))
                     .foregroundColor(showExplorer ? .accentColor : .secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
             }
             .accessibilityLabel("Toggle Explorer")
 
             Divider()
-                .frame(height: 20)
+                .frame(height: 18)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(workspace.openFiles) { file in
                         let isActive = file.id == activeFile?.id
-                        HStack(spacing: 4) {
+                        HStack(spacing: 3) {
                             Button {
                                 workspace.activeFileID = file.id
                             } label: {
-                                HStack(spacing: 5) {
+                                HStack(spacing: 4) {
                                     Image(systemName: "doc.text")
                                         .font(.caption2)
                                     Text(file.name)
                                         .font(.system(.caption, design: .monospaced).weight(isActive ? .semibold : .regular))
+                                        .lineLimit(1)
                                 }
                             }
                             .buttonStyle(.plain)
@@ -438,17 +489,17 @@ struct EditorWorkspaceView: View {
                                 Image(systemName: "xmark")
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundColor(.secondary)
-                                    .padding(3)
+                                    .padding(2)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Close \(file.name)")
                         }
-                        .padding(.leading, 10)
-                        .padding(.trailing, 5)
-                        .padding(.vertical, 5)
+                        .padding(.leading, 8)
+                        .padding(.trailing, 4)
+                        .padding(.vertical, 4)
                         .background(isActive ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1))
                         .foregroundColor(isActive ? .accentColor : .primary)
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         .contextMenu {
                             Button {
                                 workspace.closeTab(id: file.id)
@@ -472,16 +523,11 @@ struct EditorWorkspaceView: View {
                                 Label("Launch in App Window", systemImage: "macwindow.badge.plus")
                             }
                             Button {
-                    shortcutFileForSheet = file
-                } label: {
-                    Image(systemName: "plus.app")
-                        .font(.caption.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Add to Home Screen")
-
-                ShareLink(item: file.url) {
+                                shortcutFileForSheet = file
+                            } label: {
+                                Label("Add to Home Screen", systemImage: "plus.app")
+                            }
+                            ShareLink(item: file.url) {
                                 Label("Share", systemImage: "square.and.arrow.up")
                             }
                             Button {
@@ -493,20 +539,20 @@ struct EditorWorkspaceView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
             }
 
             Divider()
-                .frame(height: 20)
+                .frame(height: 18)
 
             Button {
                 showFileImporter = true
             } label: {
                 Image(systemName: "folder")
                     .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
             }
             .accessibilityLabel("Open File")
 
@@ -516,8 +562,8 @@ struct EditorWorkspaceView: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
             }
             .accessibilityLabel("New File")
         }
@@ -525,57 +571,25 @@ struct EditorWorkspaceView: View {
     }
 
     private var editorToolbar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 6) {
             if let file = activeFile {
                 Button {
                     session.runFile(file, resetBeforeRun: false)
                 } label: {
                     Label("Run", systemImage: "play.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.weight(.semibold))
                 }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .controlSize(.mini)
 
                 Button {
                     session.runFile(file, resetBeforeRun: true)
                 } label: {
-                    Label("Reset & Run", systemImage: "arrow.counterclockwise")
-                        .font(.caption.weight(.medium))
+                    Label(isCompactWidth ? "Reset" : "Reset & Run", systemImage: "arrow.counterclockwise")
+                        .font(.caption2.weight(.medium))
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Button {
-                    try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
-                    if UIApplication.shared.supportsMultipleScenes {
-                        openWindow(id: "standalone-app", value: file.name)
-                    } else {
-                        ShmorthLaunchRouter.shared.launchStandalone(filename: file.name)
-                    }
-                } label: {
-                    Image(systemName: "macwindow.badge.plus")
-                        .font(.caption.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Launch in App Window")
-
-                Button {
-                    shortcutFileForSheet = file
-                } label: {
-                    Image(systemName: "plus.app")
-                        .font(.caption.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Add to Home Screen")
-
-                ShareLink(item: file.url) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.caption.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.mini)
 
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
@@ -583,22 +597,74 @@ struct EditorWorkspaceView: View {
                     }
                 } label: {
                     Image(systemName: "magnifyingglass")
-                        .font(.caption.weight(.medium))
+                        .font(.caption2.weight(.medium))
                 }
                 .buttonStyle(.bordered)
                 .tint(showSearchBar ? .accentColor : .secondary)
-                .controlSize(.small)
+                .controlSize(.mini)
                 .accessibilityLabel("Find and Replace")
+
+                Button {
+                    try? file.content.write(to: file.url, atomically: true, encoding: .utf8)
+                    if UIApplication.shared.supportsMultipleScenes {
+                        openWindow(id: "standalone-app", value: file.relativePath)
+                    } else {
+                        ShmorthLaunchRouter.shared.launchStandalone(filename: file.relativePath)
+                    }
+                } label: {
+                    Image(systemName: "macwindow.badge.plus")
+                        .font(.caption2.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .accessibilityLabel("Launch in App Window")
+
+                if isCompactWidth {
+                    Menu {
+                        Button {
+                            shortcutFileForSheet = file
+                        } label: {
+                            Label("Add to Home Screen", systemImage: "plus.app")
+                        }
+                        ShareLink(item: file.url) {
+                            Label("Share File", systemImage: "square.and.arrow.up")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .accessibilityLabel("More File Actions")
+                } else {
+                    Button {
+                        shortcutFileForSheet = file
+                    } label: {
+                        Image(systemName: "plus.app")
+                            .font(.caption2.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .accessibilityLabel("Add to Home Screen")
+
+                    ShareLink(item: file.url) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.caption2.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
-            Text("Ln \(cursorInfo.line), Col \(cursorInfo.column)")
+            Text(isCompactWidth ? "\(cursorInfo.line):\(cursorInfo.column)" : "Ln \(cursorInfo.line), Col \(cursorInfo.column)")
                 .font(.system(.caption2, design: .monospaced))
                 .foregroundColor(.secondary)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .background(Color(uiColor: .secondarySystemBackground))
     }
 
@@ -741,7 +807,7 @@ struct EditorWorkspaceView: View {
 
     private var autocompleteBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 ForEach(completions) { word in
                     Button {
                         pendingInsertion = CompletionInsertion(
@@ -751,7 +817,7 @@ struct EditorWorkspaceView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Text(word.name)
-                                .font(.system(.caption, design: .monospaced).weight(.semibold))
+                                .font(.system(.caption2, design: .monospaced).weight(.semibold))
                                 .foregroundColor(.primary)
                             if let effect = word.stackEffect {
                                 Text(effect)
@@ -762,16 +828,23 @@ struct EditorWorkspaceView: View {
                                 .font(.system(size: 9, weight: .medium, design: .monospaced))
                                 .foregroundColor(.secondary)
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3.5)
                         .background(Color.secondary.opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            onLookupDoc(word.name)
+                        } label: {
+                            Label("Shmorth Doc: \(word.name)", systemImage: "book")
+                        }
+                    }
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
         }
         .background(Color(uiColor: .secondarySystemBackground))
     }

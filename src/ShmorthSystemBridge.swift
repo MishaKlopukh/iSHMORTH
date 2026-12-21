@@ -58,11 +58,16 @@ final class ShmorthReachabilityManager {
 @MainActor
 final class ShmorthDocPickerManager: NSObject, UIDocumentPickerDelegate {
     var lastPath: String = ""
-    private var callbackAction: String?
-    private var runAction: (@MainActor (String) -> Void)?
+    private var callbackXT: Int64 = 0
+    private var runAction: (@MainActor (Int64) -> Void)?
 
-    func presentOpenPicker(callbackAction: String, runAction: @escaping @MainActor (String) -> Void) {
-        self.callbackAction = callbackAction
+    func clear() {
+        lastPath = ""
+        callbackXT = 0
+    }
+
+    func presentOpenPicker(callbackXT: Int64, runAction: @escaping @MainActor (Int64) -> Void) {
+        self.callbackXT = callbackXT
         self.runAction = runAction
         guard let top = topViewController() else { return }
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
@@ -75,8 +80,8 @@ final class ShmorthDocPickerManager: NSObject, UIDocumentPickerDelegate {
         let path = first.path
         Task { @MainActor in
             self.lastPath = path
-            if let action = self.callbackAction, !action.isEmpty {
-                self.runAction?(action)
+            if self.callbackXT != 0 {
+                self.runAction?(self.callbackXT)
             }
         }
     }
@@ -103,7 +108,7 @@ func registerShmorthSystemPrimitives(
     on vm: ShmorthVM,
     reachabilityManager: ShmorthReachabilityManager,
     docPickerManager: ShmorthDocPickerManager,
-    runAction: @escaping @MainActor (String) -> Void
+    runAction: @escaping @MainActor (Int64) -> Void
 ) {
     // MARK: REACHABILITY
     if let reach = makeSysVocabulary("REACHABILITY", doc: "( -- ) Network reachability via NWPathMonitor", on: vm) {
@@ -133,10 +138,10 @@ func registerShmorthSystemPrimitives(
 
     // MARK: DOCPICKER
     if let doc = makeSysVocabulary("DOCPICKER", doc: "( -- ) System document picker (UIDocumentPickerViewController)", on: vm) {
-        vm.define("OPEN", doc: "( callbackAction -- ) Present file picker; invokes action when picked", in: doc) { vm in
-            let cb = try vm.popString()
+        vm.define("OPEN", doc: "( xt -- ) Present file picker; invokes xt when picked", in: doc) { vm in
+            let xt = try vm.pop()
             MainActor.assumeIsolated {
-                docPickerManager.presentOpenPicker(callbackAction: cb, runAction: runAction)
+                docPickerManager.presentOpenPicker(callbackXT: xt, runAction: runAction)
             }
         }
         vm.define("LAST-PATH", doc: "( -- cstr ) Path of last picked document", in: doc) { vm in

@@ -78,11 +78,16 @@ final class ShmorthSession: ObservableObject {
         webStore.clear()
         objcStore.clear()
         timerManager.cancelAll()
+        netManager.clear()
         sqliteManager.close()
         locationManager.stop()
         motionManager.stop()
         audioManager.stop()
         reachabilityManager.stop()
+        docPickerManager.clear()
+        photosManager.clear()
+        cameraStore.clear()
+        ShmorthLifecycleManager.shared.clear()
         sttManager.stop()
         bleManager.stop()
         FileManager.default.changeCurrentDirectoryPath(workspaceURL.path)
@@ -90,16 +95,16 @@ final class ShmorthSession: ObservableObject {
             let newVM = try ShmorthVM(registerBuiltins: true)
             registerWorkspaceInclude(on: newVM)
             registerShmorthNotificationPrimitives(on: newVM)
-            registerShmorthObjCPrimitives(on: newVM, store: objcStore) { [weak self] code in
-                self?.evaluate(code)
+            registerShmorthObjCPrimitives(on: newVM, store: objcStore) { [weak self] xt in
+                self?.executeXT(xt)
             }
             registerShmorthIOSPrimitives(on: newVM)
             registerShmorthSystemPrimitives(
                 on: newVM,
                 reachabilityManager: reachabilityManager,
                 docPickerManager: docPickerManager
-            ) { [weak self] code in
-                self?.evaluate(code)
+            ) { [weak self] xt in
+                self?.executeXT(xt)
             }
             registerShmorthExtrasPrimitives(
                 on: newVM,
@@ -107,8 +112,8 @@ final class ShmorthSession: ObservableObject {
                 photosManager: photosManager,
                 mapStore: mapStore,
                 chartStore: chartStore
-            ) { [weak self] code in
-                self?.evaluate(code)
+            ) { [weak self] xt in
+                self?.executeXT(xt)
             }
             registerShmorthWebPrimitives(on: newVM, store: webStore)
             registerShmorthContactsPrimitives(on: newVM, manager: contactsManager)
@@ -117,8 +122,8 @@ final class ShmorthSession: ObservableObject {
                 cameraStore: cameraStore,
                 sttManager: sttManager,
                 bleManager: bleManager
-            ) { [weak self] code in
-                self?.evaluate(code)
+            ) { [weak self] xt in
+                self?.executeXT(xt)
             }
             registerShmorthSensorsMediaPrimitives(
                 on: newVM,
@@ -131,11 +136,11 @@ final class ShmorthSession: ObservableObject {
                 timerManager: timerManager,
                 netManager: netManager,
                 sqliteManager: sqliteManager
-            ) { [weak self] code in
-                self?.evaluate(code)
+            ) { [weak self] xt in
+                self?.executeXT(xt)
             }
-            registerShmorthUIPrimitives(on: newVM, store: uiStore) { [weak self] code in
-                self?.evaluate(code)
+            registerShmorthUIPrimitives(on: newVM, store: uiStore) { [weak self] xt in
+                self?.executeXT(xt)
             }
             registerShmorthCanvasPrimitives(on: newVM, store: drawStore)
             try newVM.eval("VOCABULARY USER ALSO USER DEFINITIONS")
@@ -230,6 +235,58 @@ final class ShmorthSession: ObservableObject {
 
     func runEditor() {
         evaluate(editorText)
+    }
+
+    func executeXT(_ xt: Int64) {
+        guard xt != 0 else { return }
+        guard let vm else {
+            entries.append(TranscriptEntry(kind: .error, text: "VM is not initialized."))
+            return
+        }
+
+        let validWordName = vm.wordName(forXT: xt)
+        do {
+            lastError = nil
+            lastErrorFile = nil
+            vm.rawContext.pointee.walkback = 1
+            vm.rawContext.pointee.wb_len = 0
+            let output = try vm.executeCapturingOutput(xt: xt)
+            let cleaned = output.trimmingCharacters(in: .newlines)
+            if !cleaned.isEmpty {
+                entries.append(TranscriptEntry(kind: .output, text: cleaned))
+                lastRunStatus = (cleaned, false)
+            } else {
+                lastRunStatus = ("ok (stack: \(vm.stackDepth))", false)
+            }
+        } catch let error as ShmorthError {
+            var errInfo = buildErrorInfo(error: error, vm: vm)
+            if validWordName == nil {
+                errInfo = ShmorthErrorInfo(
+                    message: "Invalid execution token (\(xt))",
+                    file: errInfo.file,
+                    line: errInfo.line,
+                    token: errInfo.token,
+                    traceback: errInfo.traceback,
+                    stackSnapshot: errInfo.stackSnapshot,
+                    hint: "Pass an xt from ' WORD, ['] WORD, :NONAME ... ;, or 0."
+                )
+            }
+            lastError = errInfo
+            let msg = formatErrorTranscript(errInfo)
+            entries.append(TranscriptEntry(kind: .error, text: msg))
+            let shortLine = errInfo.line.map { "Line \($0): " } ?? ""
+            lastRunStatus = ("\(shortLine)\(errInfo.message)", true)
+            vm.resetState()
+            vm.rawContext.pointee.walkback = 1
+        } catch {
+            let msg = "Error: \(error.localizedDescription)"
+            entries.append(TranscriptEntry(kind: .error, text: msg))
+            lastRunStatus = (msg, true)
+            vm.resetState()
+            vm.rawContext.pointee.walkback = 1
+        }
+
+        syncState(from: vm)
     }
 
     func clearTranscript() {

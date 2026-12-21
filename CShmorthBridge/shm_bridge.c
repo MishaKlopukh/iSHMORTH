@@ -93,3 +93,46 @@ int shm_eval_capture(shm_ctx *c, const char *src, char **out_buf, size_t *out_le
     if (out_len) *out_len = len;
     return rc;
 }
+
+int shm_exec_capture(shm_ctx *c, cell xt, char **out_buf, size_t *out_len) {
+    if (out_buf) *out_buf = NULL;
+    if (out_len) *out_len = 0;
+    if (!c) return ERR_SYNTAX;
+    if (xt == 0) return OK;
+
+    word *w = (word *)(intptr_t)xt;
+    if (((uintptr_t)w % sizeof(cell)) != 0 ||
+        (cell *)w < c->heap_base ||
+        (cell *)((uint8_t *)w + sizeof(word)) > c->hp ||
+        w->code == NULL) {
+        c->err = ERR_SYNTAX;
+        return ERR_SYNTAX;
+    }
+
+    c->err      = OK;
+    c->err_line = 0;
+    c->wb_len   = 0;
+
+    char  *buf = NULL;
+    size_t len = 0;
+    FILE  *mem = open_memstream(&buf, &len);
+    if (!mem) {
+        shm_exec(c, w);
+        return c->err;
+    }
+
+    FILE *prev_out = c->out;
+    c->out         = mem;
+    shm_exec(c, w);
+    fflush(mem);
+    c->out = prev_out;
+    fclose(mem);
+
+    if (out_buf) {
+        *out_buf = buf;
+    } else {
+        free(buf);
+    }
+    if (out_len) *out_len = len;
+    return c->err;
+}

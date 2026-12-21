@@ -69,6 +69,7 @@ Inside any `void fn(shm_ctx *c)` primitive implementation, use these macros:
 
 - `void shm_register_builtins(shm_ctx *c)`: Creates `VOCABULARY` namespace, registers all 15 iOS-compatible C modules (`CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `DEBUG`, `BLOCK`, `THREADS`, `ASYNC`, `DECOMP`, `TIMER`, `RAND`, `REGEX`, `NET`, `HTTP`) with docstrings on their switching words, and configures initial search order `FILEIO CONIO VOCABULARY FORTH`.
 - `int shm_eval_capture(shm_ctx *c, const char *src, char **out_buf, size_t *out_len)`: Evaluates `src` while capturing all `c->out` writes into `*out_buf` (caller `free`s `*out_buf`).
+- `int shm_exec_capture(shm_ctx *c, cell xt, char **out_buf, size_t *out_len)`: Validates that `xt` is 8-byte aligned within `[c->heap_base, c->hp)` with non-NULL `code` (`xt == 0` is a safe no-op returning `OK`), executes `(word *)xt`, and captures all `c->out` writes into `*out_buf`.
 
 ### `ShmorthKit` (`ShmorthKit/Shmorth.swift`)
 
@@ -81,7 +82,7 @@ Inside any `void fn(shm_ctx *c)` primitive implementation, use these macros:
   - **Eval / Files:** `eval(_ source: String) throws`, `evalCapturingOutput(_ source: String) throws -> String`, `load(path: String) throws`, `load(url: URL) throws`
   - **Stack & Strings:** `stackDepth: Int`, `returnStackDepth: Int`, `stack: [Int64]`, `peek() -> Int64?`, `push(_ value: Int64) throws`, `pop() throws -> Int64`, `push(real value: Double) throws`, `popReal() throws -> Double`, `push(string value: String) throws`, `popString() throws -> String`
   - **State & Diagnostics:** `isCompiling: Bool`, `base: Int64`, `trace: Bool`, `walkback: Bool`, `currentToken: String`, `lastError: ShmorthError?`, `clearError()`, `resetState()`, `walkbackNames() -> [String]`
-  - **Dictionary & Primitives:** `vocabularies: [ShmorthVocab]`, `searchOrder: [ShmorthVocab]`, `vocab(named: String) -> ShmorthVocab?`, `find(_ name: String) -> ShmorthWord?`, `register(words: [word], in: ShmorthVocab?)`, `define(_ name: String, doc: String?, immediate: Bool, in: ShmorthVocab?, body: @escaping (ShmorthVM) throws -> Void) -> ShmorthWord?`, `execute(_ word: ShmorthWord) throws`, `comma(_ value: Int64) throws`, `nextToken() -> String?`, `scan(until: Character) -> String`
+  - **Dictionary, XT Execution & Primitives:** `vocabularies: [ShmorthVocab]`, `searchOrder: [ShmorthVocab]`, `vocab(named: String) -> ShmorthVocab?`, `find(_ name: String) -> ShmorthWord?`, `register(words: [word], in: ShmorthVocab?)`, `define(_ name: String, doc: String?, immediate: Bool, in: ShmorthVocab?, body: @escaping (ShmorthVM) throws -> Void) -> ShmorthWord?`, `execute(_ word: ShmorthWord) throws`, `execute(xt: Int64) throws`, `executeCapturingOutput(xt: Int64) throws -> String`, `wordName(forXT: Int64) -> String?`, `comma(_ value: Int64) throws`, `nextToken() -> String?`, `scan(until: Character) -> String`
 
 ---
 

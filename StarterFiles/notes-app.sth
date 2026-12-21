@@ -56,8 +56,8 @@ S" Quick Notes" HEADER DROP
 
 HSTACK
     S" Write a note..." FIELD DUP input-id !
-    S" ADD-NOTE" FIELD-ACTION
-    S" Add" S" ADD-NOTE" BUTTON DROP
+    ' ADD-NOTE FIELD-ACTION
+    S" Add" ' ADD-NOTE BUTTON DROP
 END
 
 DIVIDER
@@ -69,9 +69,9 @@ output-id @ 14 S>F SET-FONT-SIZE
 SPACER
 
 HSTACK
-    S" Refresh"   S" REFRESH-NOTES" BUTTON DROP
-    S" Share All" S" SHARE-NOTES"   BUTTON DROP
-    S" Clear All" S" CLEAR-NOTES"   BUTTON DROP
+    S" Refresh"   ' REFRESH-NOTES BUTTON DROP
+    S" Share All" ' SHARE-NOTES   BUTTON DROP
+    S" Clear All" ' CLEAR-NOTES   BUTTON DROP
 END
 
 REFRESH-NOTES

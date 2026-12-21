@@ -33,17 +33,17 @@ PREVIOUS
 
 S" Quick Actions" HEADER DROP
 HSTACK
-    S" Haptic" S" MEDIUM" BUTTON DROP
-    S" Speak"  S" DO-SPEAK" BUTTON DROP
-    S" Share"  S" DO-SHARE" BUTTON DROP
+    S" Haptic" ' MEDIUM   BUTTON DROP
+    S" Speak"  ' DO-SPEAK BUTTON DROP
+    S" Share"  ' DO-SHARE BUTTON DROP
 END
 
 DIVIDER
 
 S" Progress & Controls" HEADER DROP
 S" Battery" BATTERY 1 S>F PROGRESS CONSTANT bat-bar
-S" Counter" 0 100 10 S" " STEPPER CONSTANT ctr-step
-S" Theme" S" Light,Dark,System" 2 S" " PICKER DROP
+S" Counter" 0 100 10 0 STEPPER CONSTANT ctr-step
+S" Theme" S" Light,Dark,System" 2 0 PICKER DROP
 
 S" More Info" 0 DISCLOSURE
     UUID S" Vendor UUID: %s" buf STRFORM TEXT DROP

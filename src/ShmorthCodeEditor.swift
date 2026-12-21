@@ -194,30 +194,51 @@ struct ShmorthCodeEditor: UIViewRepresentable {
             editMenuForTextIn range: NSRange,
             suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
-            guard range.length > 0 else {
-                return UIMenu(children: suggestedActions)
-            }
             let nsText = (textView.text ?? "") as NSString
-            guard range.location + range.length <= nsText.length else {
-                return UIMenu(children: suggestedActions)
-            }
-            let rawSelection = nsText.substring(with: range)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            guard let token = rawSelection.split(whereSeparator: { $0.isWhitespace }).first.map(String.init),
-                  !token.isEmpty else {
+            guard let token = extractWordToken(in: nsText, range: range), !token.isEmpty else {
                 return UIMenu(children: suggestedActions)
             }
 
+            let lookupCallback = parent.onLookupDoc
             let docAction = UIAction(
-                title: "Shmorth Doc",
+                title: "Shmorth Doc: \(token)",
                 image: UIImage(systemName: "book")
-            ) { [weak self, weak textView] _ in
-                textView?.resignFirstResponder()
+            ) { _ in
                 DispatchQueue.main.async {
-                    self?.parent.onLookupDoc?(token)
+                    lookupCallback?(token)
                 }
             }
             return UIMenu(children: [docAction] + suggestedActions)
+        }
+
+        private func extractWordToken(in nsText: NSString, range: NSRange) -> String? {
+            guard nsText.length > 0 else { return nil }
+            if range.length > 0, range.location + range.length <= nsText.length {
+                let rawSelection = nsText.substring(with: range)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if let first = rawSelection.split(whereSeparator: { $0.isWhitespace }).first {
+                    return String(first)
+                }
+            }
+            // Also support right-click / cursor menu without dragging a selection!
+            var probe = min(range.location, nsText.length - 1)
+            if isWhitespace(nsText.character(at: probe)) {
+                if probe > 0 && !isWhitespace(nsText.character(at: probe - 1)) {
+                    probe -= 1
+                } else {
+                    return nil
+                }
+            }
+            var start = probe
+            while start > 0 && !isWhitespace(nsText.character(at: start - 1)) {
+                start -= 1
+            }
+            var end = probe
+            while end < nsText.length && !isWhitespace(nsText.character(at: end)) {
+                end += 1
+            }
+            guard end > start else { return nil }
+            return nsText.substring(with: NSRange(location: start, length: end - start))
         }
 
         func updateCursorInfo(for textView: UITextView) {

@@ -4,7 +4,7 @@
 Welcome to **Programming Shmorth & iSHMORTH**. This book is both a zero-to-hero textbook for complete newcomers to stack-based programming and an exhaustive technical reference covering every single word, library, editor capability, debugging tool, iOS bridge, Objective-C runtime facility, and C11 virtual machine detail in the Shmorth ecosystem.
 
 > [!TIP]
-> **Reading Inside iSHMORTH:** Open the **Learn** button (graduation cap icon) in the top toolbar to read every chapter interactively, search across the entire book, tap **Run** or **Edit** on any code snippet, step through expressions word-by-word in **Stack Lab**, and practice with auto-graded **Challenges**.
+> **Reading Inside iSHMORTH:** Click or tap the **Book & Lab** button (graduation cap icon) in the top toolbar to open the full-window Learning Center (a dedicated resizable multi-column window on iPadOS & Mac Catalyst, or a full-window reader on iPhone) where you can search across the entire book, tap **Run** or **Edit** on any code snippet, step through expressions word-by-word in **Stack Lab**, and practice with auto-graded **Challenges**.
 
 ---
 
@@ -18,7 +18,7 @@ Depending on your background, choose the reading path that fits your goals:
 | **Forth / Postfix Veteran** | Skim **Chapters 3–4** for Shmorth's C-string ring buffer, bit-cast 64-bit floats, and dynamic search-order stack; then dive into **Chapters 5–11**. |
 | **iOS App Creator** | Read **Chapters 1–3** for stack fluency, **Chapter 5** for the IDE & Home Screen app launcher, and **Chapters 6–9** to build multi-screen SwiftUI, SQLite, sensor, and Objective-C powered apps. |
 | **Systems / Compiler / VM Engineer** | Jump to **Chapters 10–11** for indirect-threaded code, zero-boilerplate Mach-O/ELF linker sections, the `shmucc` native object compiler, and the C11 / Swift 6 FFI bridges. |
-| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **569 words** across **45 vocabularies**. |
+| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **570 words** across **45 vocabularies**. |
 
 ---
 
@@ -32,7 +32,7 @@ Depending on your background, choose the reading path that fits your goals:
 3. **[Chapter 3: Memory, Strings, Floating-Point & Files](03-memory-strings-floats-and-files.md)**
    - Variables, constants, cell & byte addressing (`@`, `!`, `+!`, `C@`, `C!`), the dictionary heap (`HERE`, `ALLOT`, `,`) vs `ARRAY` (`ALLOC`/`FREE`) vs bounds-checked `BLOCK` (`BLK@`/`BLK!`), C strings & ring-buffer lifetimes (`STRING`), bit-cast IEEE-754 doubles (`FLOAT`), and multi-file workspaces (`FILEIO` & `INCLUDE`).
 4. **[Chapter 4: Custom Defining Words, Metaprogramming, Vocabularies & Idioms](04-metaprogramming-vocabularies-and-idioms.md)**
-   - `CREATE` and `DOES>`, execution tokens (`'`, `[']`, `EXECUTE`), immediate words & compile-time execution (`[`, `]`, `IMMEDIATE`, `LITERAL`, `COMPILE`), dictionary reflection (`LATEST`, `>BODY`, `>NAME`, `>DOC`, `>FLAGS`), dynamic vocabularies (`VOCABULARY`, `ALSO`, `PREVIOUS`, `ONLY`, `DEFINITIONS`, `ORDER`), and production Shmorth idioms.
+   - `CREATE` and `DOES>`, execution tokens & anonymous definitions (`'`, `[']`, `:NONAME`, `EXECUTE`), immediate words & compile-time execution (`[`, `]`, `IMMEDIATE`, `LITERAL`, `COMPILE`), dictionary reflection (`LATEST`, `>BODY`, `>NAME`, `>DOC`, `>FLAGS`), dynamic vocabularies (`VOCABULARY`, `ALSO`, `PREVIOUS`, `ONLY`, `DEFINITIONS`, `ORDER`), and production Shmorth idioms.
 
 ### Part II — The iSHMORTH IDE, Editor, Debugging & Apple Ecosystem
 5. **[Chapter 5: Mastering the iSHMORTH IDE, Editor, Inspector & Debugger](05-ide-editor-and-debugging.md)**
@@ -56,7 +56,7 @@ Depending on your background, choose the reading path that fits your goals:
 
 ### Part V — Complete Low-Level Word & API Reference Encyclopedia
 12. **[Chapter 12: Word Reference — Core (`FORTH`) & Standard C/Shmorth Modules](12-reference-core-and-std-modules.md)**
-    - Complete low-level dictionary entries for `FORTH` (129 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
+    - Complete low-level dictionary entries for `FORTH` (130 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
 13. **[Chapter 13: Word Reference — `UI`, `CANVAS`, `CHART`, `MAP` & `WEB`](13-reference-ui-and-visual-vocabularies.md)**
     - Complete low-level dictionary entries for all 73 `UI` words, 10 `CANVAS` words, 6 `CHART` words, 6 `MAP` words, and 7 `WEB` words, plus color & shape specifications.
 14. **[Chapter 14: Word Reference — iOS System, Storage, Sensors, Hardware & `OBJC`](14-reference-ios-and-objc-vocabularies.md)**
@@ -73,8 +73,8 @@ Depending on your background, choose the reading path that fits your goals:
   - `flag`: Boolean cell (`-1` = canonical true, `0` = false; any non-zero cell tests as truthy)
   - `r`, `f`, `fval`, `fsec`, `fx`, `fy`: 64-bit IEEE-754 floating-point `double` (`real`) stored bit-cast in a cell
   - `addr`, `ptr`, `buf`, `dst`, `src`: Raw memory address stored as a 64-bit cell
-  - `cstr`, `key`, `val`, `url`, `action`: Pointer to a NUL-terminated UTF-8 C string (produced by `S" ..."` or bridge getters)
-  - `xt`: Execution token — a direct pointer to a dictionary `struct word` (produced by `'` or `[']`)
+  - `cstr`, `key`, `val`, `url`: Pointer to a NUL-terminated UTF-8 C string (produced by `S" ..."` or bridge getters)
+  - `xt`: Execution token — a direct pointer to a dictionary `struct word` (produced by `' WORD`, `['] WORD`, or `:NONAME ... ;`; pass `0` for no callback / clear)
   - `id`: Integer node identifier (`1`, `2`, ...) returned by `UI` control constructors
   - `handle`: Retained Objective-C object identifier (`1`, `2`, ..., or `0` for `nil`) managed by `OBJC`
   - `"name"` / `"ccc<quote>"`: Parse-time input consumed directly from the source stream rather than popped from the data stack!

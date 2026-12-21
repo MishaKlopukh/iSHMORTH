@@ -517,6 +517,53 @@ public final class ShmorthVM {
         }
     }
 
+    /// Validates and executes a 64-bit execution token (`xt`; `0` is a safe no-op).
+    public func execute(xt: Int64) throws {
+        _ = try executeCapturingOutput(xt: xt)
+    }
+
+    /// Validates and executes a 64-bit execution token (`xt`; `0` is a safe no-op),
+    /// returning everything written to the VM's output stream.
+    public func executeCapturingOutput(xt: Int64) throws -> String {
+        guard xt != 0 else { return "" }
+        var outBuf: UnsafeMutablePointer<CChar>?
+        var outLen: Int = 0
+        let rc = shm_exec_capture(rawContext, xt, &outBuf, &outLen)
+        defer {
+            if let outBuf {
+                free(outBuf)
+            }
+        }
+        if let error = ShmorthError(code: rc) {
+            throw error
+        }
+        guard let outBuf, outLen > 0 else {
+            return ""
+        }
+        let bytes = UnsafeRawBufferPointer(start: outBuf, count: outLen)
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// Returns the human-readable word name for a valid execution token (`xt`), or `nil`.
+    public func wordName(forXT xt: Int64) -> String? {
+        guard xt != 0 else { return nil }
+        let uval = UInt(truncatingIfNeeded: UInt64(bitPattern: xt))
+        guard uval % UInt(MemoryLayout<cell>.size) == 0,
+              let rawPtr = UnsafeMutableRawPointer(bitPattern: uval) else {
+            return nil
+        }
+        let ctx = rawContext.pointee
+        guard let heapBase = ctx.heap_base, let hp = ctx.hp else { return nil }
+        let cellPtr = rawPtr.assumingMemoryBound(to: cell.self)
+        let endPtr = rawPtr.advanced(by: MemoryLayout<word>.size).assumingMemoryBound(to: cell.self)
+        guard cellPtr >= heapBase && endPtr <= hp else { return nil }
+        let wordPtr = rawPtr.assumingMemoryBound(to: word.self)
+        if let namePtr = wordPtr.pointee.name {
+            return String(cString: namePtr)
+        }
+        return "(anon)"
+    }
+
     /// Appends a cell directly to the dictionary heap.
     public func comma(_ value: Int64) throws {
         rawContext.pointee.err = Int32(OK)

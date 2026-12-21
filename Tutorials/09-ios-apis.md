@@ -73,7 +73,7 @@ PREVIOUS
 
 ## Async HTTPS Networking (NET) & Non-Blocking Timers (TIMER)
 
-`NET` performs asynchronous `URLSession` requests and runs a Shmorth callback string on completion; `TIMER` schedules non-blocking main-thread callbacks:
+`NET` performs asynchronous `URLSession` requests and invokes an execution token (`xt`) on completion; `TIMER` schedules non-blocking main-thread `xt` callbacks:
 
 ```forth
 ALSO STRING ALSO FLOAT
@@ -82,11 +82,11 @@ ALSO NET
 : ON-FETCH ( -- )
     ." HTTP " STATUS . CR
     BODY TYPE CR ;
-S" https://api.github.com/zen" S" ON-FETCH" GET
+S" https://api.github.com/zen" ' ON-FETCH GET
 PREVIOUS
 
 ALSO TIMER
-2 S>F S" .\" timer tick!\" CR" AFTER DROP
+2 S>F :NONAME ." timer tick!" CR ; AFTER DROP
 PREVIOUS
 
 PREVIOUS PREVIOUS
@@ -94,13 +94,13 @@ PREVIOUS PREVIOUS
 
 ## App Lifecycle & Deep Links (LIFECYCLE)
 
-Register Shmorth snippets to run when the app enters the foreground, enters the background, or opens a custom URL:
+Register Shmorth execution tokens (`xt`, or `0` to clear) to run when the app enters the foreground, enters the background, or opens a custom URL:
 
 ```forth
 ALSO STRING ALSO LIFECYCLE
-S" .\" resumed\" CR" ON-FOREGROUND
-S" .\" paused\" CR" ON-BACKGROUND
-S" .\" url: \" LAST-URL TYPE CR" ON-OPEN-URL
+:NONAME ." resumed" CR ; ON-FOREGROUND
+:NONAME ." paused" CR ; ON-BACKGROUND
+:NONAME ." url: " LAST-URL TYPE CR ; ON-OPEN-URL
 PREVIOUS PREVIOUS
 ```
 
@@ -176,7 +176,7 @@ PREVIOUS PREVIOUS
 
 ## Dynamic Objective-C Runtime (OBJC)
 
-Look up any Objective-C class, send selectors dynamically, inspect collections, and create Objective-C block callbacks:
+Look up any Objective-C class, send selectors dynamically, inspect collections, and create Objective-C block callbacks backed by Shmorth execution tokens (`xt`):
 
 ```forth
 ALSO STRING ALSO OBJC
@@ -185,7 +185,7 @@ S" currentDevice" SEND0
 S" name" SEND0
 NS->STR TYPE CR
 
-S" .\" block fired!\" CR" MAKE-BLOCK0
+:NONAME ." block fired!" CR ; MAKE-BLOCK0
 DUP CALL-BLOCK0
 RELEASE
 CLEAR

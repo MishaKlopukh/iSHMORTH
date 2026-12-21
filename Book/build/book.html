@@ -489,9 +489,10 @@ Exercises</a></li>
 <ul>
 <li><a href="#custom-defining-words-create-and-does" id="toc-custom-defining-words-create-and-does">4.1 Custom Defining Words
 (<code>CREATE</code> and <code>DOES&gt;</code>)</a></li>
-<li><a href="#execution-tokens-execute-find-evaluate" id="toc-execution-tokens-execute-find-evaluate">4.2 Execution Tokens
-(<code>&#39;</code>, <code>[&#39;]</code>, <code>EXECUTE</code>,
-<code>FIND</code>) &amp; <code>EVALUATE</code></a></li>
+<li><a href="#execution-tokens-noname-execute-find-evaluate" id="toc-execution-tokens-noname-execute-find-evaluate">4.2 Execution
+Tokens (<code>&#39;</code>, <code>[&#39;]</code>, <code>:NONAME</code>,
+<code>EXECUTE</code>, <code>FIND</code>) &amp;
+<code>EVALUATE</code></a></li>
 <li><a href="#compile-time-metaprogramming-immediate-literal-compile" id="toc-compile-time-metaprogramming-immediate-literal-compile">4.3
 Compile-Time Metaprogramming (<code>IMMEDIATE</code>, <code>[</code>,
 <code>]</code>, <code>LITERAL</code>, <code>COMPILE</code>)</a></li>
@@ -515,8 +516,8 @@ Code Editor, Syntax Highlighting &amp; Keyboard Shortcuts</a></li>
 <code>Run</code> vs <code>Reset &amp; Run</code></a></li>
 <li><a href="#the-interactive-console-repl-drawer" id="toc-the-interactive-console-repl-drawer">5.4 The Interactive Console
 (REPL) Drawer</a></li>
-<li><a href="#built-in-learning-center-dictionary" id="toc-built-in-learning-center-dictionary">5.5 Built-In Learning
-Center &amp; Dictionary</a></li>
+<li><a href="#full-window-learning-center-book-lab-dictionary" id="toc-full-window-learning-center-book-lab-dictionary">5.5 Full-Window
+Learning Center (<code>Book &amp; Lab</code>) &amp; Dictionary</a></li>
 <li><a href="#debugging-tracebacks-the-runtime-inspector" id="toc-debugging-tracebacks-the-runtime-inspector">5.6 Debugging,
 Tracebacks &amp; the Runtime Inspector</a></li>
 <li><a href="#deploying-standalone-apps-home-screen-icons-shortcuts-quick-look" id="toc-deploying-standalone-apps-home-screen-icons-shortcuts-quick-look">5.7
@@ -630,8 +631,8 @@ Step-by-Step Guide: Compiling a <code>.sth</code> Module AOT with
 12: Complete Word Reference — Core (<code>FORTH</code>) &amp; Standard
 Modules</a>
 <ul>
-<li><a href="#core-vocabulary-forth-129-words" id="toc-core-vocabulary-forth-129-words">12.1 Core Vocabulary
-(<code>FORTH</code> — 129 Words)</a></li>
+<li><a href="#core-vocabulary-forth-130-words" id="toc-core-vocabulary-forth-130-words">12.1 Core Vocabulary
+(<code>FORTH</code> — 130 Words)</a></li>
 <li><a href="#vocabulary-user-ishmorth-host-vocabularies" id="toc-vocabulary-user-ishmorth-host-vocabularies">12.2
 <code>VOCABULARY</code> &amp; <code>USER</code> (iSHMORTH Host
 Vocabularies)</a></li>
@@ -737,9 +738,11 @@ the Shmorth ecosystem.</p>
 <div class="callout-title">
 Tip
 </div>
-<p><strong>Reading Inside iSHMORTH:</strong> Open the
-<strong>Learn</strong> button (graduation cap icon) in the top toolbar
-to read every chapter interactively, search across the entire book, tap
+<p><strong>Reading Inside iSHMORTH:</strong> Click or tap the
+<strong>Book &amp; Lab</strong> button (graduation cap icon) in the top
+toolbar to open the full-window Learning Center (a dedicated resizable
+multi-column window on iPadOS &amp; Mac Catalyst, or a full-window
+reader on iPhone) where you can search across the entire book, tap
 <strong>Run</strong> or <strong>Edit</strong> on any code snippet, step
 through expressions word-by-word in <strong>Stack Lab</strong>, and
 practice with auto-graded <strong>Challenges</strong>.</p>
@@ -790,7 +793,7 @@ native object compiler, and the C11 / Swift 6 FFI bridges.</td>
 <td><strong>Daily Reference Lookup</strong></td>
 <td>Use <strong>Chapters 12–14</strong> (or the in-app
 <strong>Dictionary</strong>) for low-level specifications and examples
-of all <strong>569 words</strong> across <strong>45
+of all <strong>570 words</strong> across <strong>45
 vocabularies</strong>.</td>
 </tr>
 </tbody>
@@ -841,8 +844,9 @@ IEEE-754 doubles (<code>FLOAT</code>), and multi-file workspaces
 Vocabularies &amp; Idioms</strong>
 <ul>
 <li><code>CREATE</code> and <code>DOES&gt;</code>, execution tokens
-(<code>&#39;</code>, <code>[&#39;]</code>, <code>EXECUTE</code>), immediate
-words &amp; compile-time execution (<code>[</code>, <code>]</code>,
+&amp; anonymous definitions (<code>&#39;</code>, <code>[&#39;]</code>,
+<code>:NONAME</code>, <code>EXECUTE</code>), immediate words &amp;
+compile-time execution (<code>[</code>, <code>]</code>,
 <code>IMMEDIATE</code>, <code>LITERAL</code>, <code>COMPILE</code>),
 dictionary reflection (<code>LATEST</code>, <code>&gt;BODY</code>,
 <code>&gt;NAME</code>, <code>&gt;DOC</code>, <code>&gt;FLAGS</code>),
@@ -942,7 +946,7 @@ V — Complete Low-Level Word &amp; API Reference Encyclopedia</h3>
 <li><strong>Chapter 12: Word Reference — Core (<code>FORTH</code>) &amp;
 Standard C/Shmorth Modules</strong>
 <ul>
-<li>Complete low-level dictionary entries for <code>FORTH</code> (129
+<li>Complete low-level dictionary entries for <code>FORTH</code> (130
 words), <code>VOCABULARY</code>, <code>USER</code>, <code>CONIO</code>,
 <code>FILEIO</code>, <code>FLOAT</code>, <code>STRING</code>,
 <code>ARRAY</code>, <code>BLOCK</code>, <code>DEBUG</code>,
@@ -1000,11 +1004,12 @@ in a cell</li>
 <code>dst</code>, <code>src</code>: Raw memory address stored as a
 64-bit cell</li>
 <li><code>cstr</code>, <code>key</code>, <code>val</code>,
-<code>url</code>, <code>action</code>: Pointer to a NUL-terminated UTF-8
-C string (produced by <code>S&quot; ...&quot;</code> or bridge getters)</li>
+<code>url</code>: Pointer to a NUL-terminated UTF-8 C string (produced
+by <code>S&quot; ...&quot;</code> or bridge getters)</li>
 <li><code>xt</code>: Execution token — a direct pointer to a dictionary
-<code>struct word</code> (produced by <code>&#39;</code> or
-<code>[&#39;]</code>)</li>
+<code>struct word</code> (produced by <code>&#39; WORD</code>,
+<code>[&#39;] WORD</code>, or <code>:NONAME ... ;</code>; pass
+<code>0</code> for no callback / clear)</li>
 <li><code>id</code>: Integer node identifier (<code>1</code>,
 <code>2</code>, …) returned by <code>UI</code> control constructors</li>
 <li><code>handle</code>: Retained Objective-C object identifier
@@ -1540,7 +1545,9 @@ back to <code>0</code> (Interpret Mode).</li>
 <code>;</code> makes your word searchable in <strong>HELP</strong>
 <em>and</em> inside iSHMORTH’s interactive <strong>Dictionary</strong>
 and <strong>Autocomplete Bar</strong> with a highlighted stack-effect
-badge!</li>
+badge! <em>(Tip: When you need a short one-off callback function without
+adding a name to the dictionary, Shmorth also provides
+<code>:NONAME ... ;</code> — covered in Chapter 4!)</em></li>
 </ol>
 <h3 id="redefining-words-hidden-shadowing-f_hidden">Redefining Words
 &amp; Hidden Shadowing (<code>F_HIDDEN</code>)</h3>
@@ -2590,12 +2597,17 @@ Constructor (<code>GRID2D</code>)</h3>
 2 3 board @ . CR               \ 77
 PREVIOUS</code></pre>
 <hr />
-<h2 id="execution-tokens-execute-find-evaluate">4.2 Execution Tokens
-(<code>&#39;</code>, <code>[&#39;]</code>, <code>EXECUTE</code>,
-<code>FIND</code>) &amp; <code>EVALUATE</code></h2>
+<h2 id="execution-tokens-noname-execute-find-evaluate">4.2 Execution
+Tokens (<code>&#39;</code>, <code>[&#39;]</code>, <code>:NONAME</code>,
+<code>EXECUTE</code>, <code>FIND</code>) &amp;
+<code>EVALUATE</code></h2>
 <p>In Shmorth, functions are first-class values! An <strong>execution
 token (<code>xt</code>)</strong> is simply the 64-bit memory pointer to
-a word’s <code>struct word</code> dictionary entry:</p>
+a word’s <code>struct word</code> entry — and every callback in iSHMORTH
+(<code>UI</code> buttons/controls, <code>TIMER</code>s, <code>NET</code>
+requests, <code>LIFECYCLE</code> hooks, pickers, and <code>OBJC</code>
+blocks) takes an <code>xt</code> directly (<code>0</code> means no
+callback):</p>
 <ul>
 <li><code>&#39; name</code> (<em>“tick”</em>, used in <strong>Interpret
 Mode</strong>): Parses <code>name</code> and pushes its <code>xt</code>
@@ -2604,6 +2616,11 @@ Mode</strong>): Parses <code>name</code> and pushes its <code>xt</code>
 <strong>inside <code>: ... ;</code></strong>): Resolves
 <code>name</code> at compile time and compiles its <code>xt</code> as a
 literal!</li>
+<li><code>:NONAME ( -- xt )</code>: Starts an <strong>anonymous colon
+definition</strong> without parsing a name or linking into the current
+vocabulary! It pushes the new anonymous word’s <code>xt</code> onto the
+Data Stack and enters compile state (<code>STATE = 1</code>) until
+<code>;</code> finishes compiling its body.</li>
 <li><code>EXECUTE ( xt -- )</code>: Pops an <code>xt</code> and runs it
 (<code>0</code> is safely ignored as a no-op).</li>
 <li><code>FIND ( cstr -- xt 1 | xt -1 | cstr 0 )</code>: Dynamically
@@ -2620,6 +2637,9 @@ interpreter/compiler on any C string at runtime!</li>
 
 5 &#39; DOUBLE APPLY-TWICE . CR    \ 20
 5 &#39; TRIPLE APPLY-TWICE . CR    \ 45
+
+\ Anonymous lambda via :NONAME (pushes its xt right onto the stack!)
+10 :NONAME 3 * 1+ ; EXECUTE . CR   \ 31
 
 \ Dispatch table built with CREATE and &#39;
 ALSO ARRAY
@@ -2965,6 +2985,29 @@ tap (<code>&lt;1&gt;</code>, <code>&lt;2&gt;</code>,
 <code>&lt;3&gt;</code>), a missing <code>DROP</code> (for example after
 <code>S!</code>, <code>S+</code>, <code>EXEC</code>, <code>OPEN</code>,
 or <code>BUTTON</code>) is leaking a cell per click.</p>
+<h3 id="idiom-4-passing-execution-tokens-noname-and-0-to-callbacks">Idiom 4:
+Passing Execution Tokens (<code>&#39;</code>, <code>[&#39;]</code>,
+<code>:NONAME</code>, and <code>0</code>) to Callbacks</h3>
+<p>All callbacks in <code>UI</code>, <code>TIMER</code>,
+<code>NET</code>, <code>LIFECYCLE</code>, <code>DOCPICKER</code>,
+<code>PHOTOS</code>, <code>CAMERA</code>, and <code>OBJC</code> accept
+type-checked <strong>execution tokens (<code>xt</code>)</strong> rather
+than fragile code strings: - <strong>At top level (Interpret
+Mode):</strong> Use <code>&#39; HANDLER</code>
+(e.g. <code>S&quot; Save&quot; &#39; ON-SAVE BUTTON DROP</code>) or an inline
+anonymous definition
+(<code>S&quot; +1&quot; :NONAME 1 count +! ; BUTTON DROP</code>). - <strong>Inside
+a <code>: ... ;</code> colon definition (Compile Mode):</strong> Always
+use <strong><code>[&#39;] HANDLER</code></strong> (compile-time
+bracket-tick,
+e.g. <code>: START-POLL 1 S&gt;F [&#39;] POLL EVERY timer-id ! ;</code>)!
+Using bare <code>&#39;</code> inside <code>: ... ;</code> would execute
+<code>&#39;</code>’s runtime parser when <code>START-POLL</code> is called
+instead of resolving <code>POLL</code> at compile time. -
+<strong>Optional / Clearing Callbacks:</strong> Pass
+<strong><code>0</code></strong> whenever a control or hook doesn’t need
+a callback (e.g. <code>S&quot; Qty&quot; 0 10 1 0 STEPPER</code>,
+<code>my-id 0 TAP-ACTION</code>, or <code>0 ON-FOREGROUND</code>).</p>
 <hr />
 <h1 id="chapter-5-mastering-the-ishmorth-ide-editor-inspector-debugger">Chapter
 5: Mastering the iSHMORTH IDE, Editor, Inspector &amp; Debugger</h1>
@@ -3066,10 +3109,13 @@ and tip calculator</td>
 <h3 id="the-file-explorer-sidebar-tab-bar">The File Explorer Sidebar
 &amp; Tab Bar</h3>
 <ul>
-<li><strong>Toggle Sidebar:</strong> Tap the left sidebar icon
-(<code>sidebar.left</code>) at the left edge of the tab bar to show or
-hide the <strong>EXPLORER</strong> tree (especially handy on iPhone
-portrait screens).</li>
+<li><strong>Responsive Sidebar &amp; Compact Overlay Drawer:</strong>
+Tap the left sidebar icon (<code>sidebar.left</code>) at the left edge
+of the tab bar to show or hide the <strong>EXPLORER</strong> tree. On
+regular-width iPad and Mac windows, Explorer sits alongside the editor
+as a split column; on compact iPhone screens, Explorer starts closed so
+your code editor gets 100% horizontal width and slides over as a
+tap-to-dismiss drawer that auto-closes as soon as you pick a file.</li>
 <li><strong>Explorer Toolbar:</strong>
 <ul>
 <li><strong>New File (<code>doc.badge.plus</code>):</strong> Creates a
@@ -3126,13 +3172,14 @@ editor:</p>
 <tr>
 <td><strong>Core Keywords &amp; Structure</strong></td>
 <td>Bold <strong>Purple</strong></td>
-<td><code>:</code>, <code>;</code>, <code>IF</code>, <code>ELSE</code>,
-<code>THEN</code>, <code>BEGIN</code>, <code>UNTIL</code>,
-<code>WHILE</code>, <code>REPEAT</code>, <code>DO</code>,
-<code>?DO</code>, <code>LOOP</code>, <code>+LOOP</code>, <code>I</code>,
-<code>J</code>, <code>LEAVE</code>, <code>EXIT</code>,
-<code>IMMEDIATE</code>, <code>CREATE</code>, <code>DOES&gt;</code>,
-<code>VARIABLE</code>, <code>CONSTANT</code>, <code>VOCABULARY</code>,
+<td><code>:</code>, <code>:NONAME</code>, <code>;</code>,
+<code>IF</code>, <code>ELSE</code>, <code>THEN</code>,
+<code>BEGIN</code>, <code>UNTIL</code>, <code>WHILE</code>,
+<code>REPEAT</code>, <code>DO</code>, <code>?DO</code>,
+<code>LOOP</code>, <code>+LOOP</code>, <code>I</code>, <code>J</code>,
+<code>LEAVE</code>, <code>EXIT</code>, <code>IMMEDIATE</code>,
+<code>CREATE</code>, <code>DOES&gt;</code>, <code>VARIABLE</code>,
+<code>CONSTANT</code>, <code>VOCABULARY</code>,
 <code>DEFINITIONS</code>, <code>ONLY</code>, <code>ALSO</code>,
 <code>PREVIOUS</code>, <code>ABORT</code>, <code>QUIT</code>,
 <code>EVALUATE</code></td>
@@ -3182,21 +3229,26 @@ automatically — and even if you paste curly quotes <code>“...”</code>
 from Safari or Notes, <code>ShmorthSession</code> normalizes them to
 straight ASCII quotes <code>&quot;</code> before evaluation!)</p>
 </div>
-<h3 id="live-autocomplete-inline-shmorth-doc-lookup">Live Autocomplete
-&amp; Inline “Shmorth Doc” Lookup</h3>
+<h3 id="live-autocomplete-direct-shmorth-doc-word-lookup">Live
+Autocomplete &amp; Direct “Shmorth Doc” Word Lookup</h3>
 <ul>
 <li><strong>Autocomplete Bar:</strong> As you type any prefix in the
-editor, a horizontal bar appears above the status bar showing up to 12
-matching words (exact prefix matches first, followed by substring
+editor, a compact horizontal bar appears above the status bar showing up
+to 12 matching words (exact prefix matches first, followed by substring
 matches). Each pill displays the <strong>word name</strong>, its
 <strong>stack effect <code>( before -- after )</code></strong>, and its
-<strong>vocabulary</strong>. Tap a pill to complete the token in
-place.</li>
-<li><strong>Inline Selection Lookup (“Shmorth Doc”):</strong>
-Highlight/select any word in the editor to open the native iOS/macOS
-text selection menu and tap <strong>Shmorth Doc</strong>
-(<code>book</code> icon) — iSHMORTH opens the
-<strong>Dictionary</strong> filtered straight to that word!</li>
+<strong>vocabulary</strong>. Tap a pill to complete the token in place,
+or long-press / right-click any pill to inspect its Dictionary
+card!</li>
+<li><strong>Direct Context-Menu Lookup (“Shmorth Doc:
+<code>&lt;WORD&gt;</code>”):</strong> Select any word—or simply place
+the cursor on (or right-click) a word token—in the editor to open the
+native iOS/macOS edit menu and tap <strong>Shmorth Doc:
+<code>&lt;WORD&gt;</code></strong>. iSHMORTH opens the
+<strong>Dictionary</strong> directly to that word’s visual stack-effect
+teaching card (automatically preferring the active search-order
+vocabulary match when homonyms like <code>CLEAR</code> exist across
+vocabularies!).</li>
 </ul>
 <h3 id="find-replace-bar">Find &amp; Replace Bar</h3>
 <p>Tap the magnifying-glass button in the editor toolbar (or press
@@ -3329,20 +3381,33 @@ Long-press (or drag-select) any output or error row to
 (<code>clock.arrow.circlepath</code>):</strong> Quick-pick menu of your
 15 most recent unique evaluations.</p>
 <hr />
-<h2 id="built-in-learning-center-dictionary">5.5 Built-In Learning
-Center &amp; Dictionary</h2>
+<h2 id="full-window-learning-center-book-lab-dictionary">5.5 Full-Window
+Learning Center (<code>Book &amp; Lab</code>) &amp; Dictionary</h2>
 <ul>
-<li><strong>Learn (<code>graduationcap</code> toolbar button):</strong>
-Opens the 4-tab Learning Center:
+<li><strong>Book &amp; Lab (<code>graduationcap</code> toolbar
+button):</strong> Opens the 4-tab Learning Center in a <strong>full
+window</strong> (never a cramped modal card!):
+<ul>
+<li><strong>On iPadOS (Stage Manager / Split View) &amp; Mac
+Catalyst:</strong> Launches a dedicated resizable
+<code>Shmorth Book &amp; Lab</code> window with a toggleable two-column
+split sidebar (Chapters / Tutorials on the left, wide full-height reader
+on the right) so you can keep the Book open right beside your IDE
+editor!</li>
+<li><strong>On iPhone:</strong> Transitions cleanly into a full-window
+reader (tap <strong>IDE</strong> in the top-right corner—or tap
+<strong>Run</strong> / <strong>Edit</strong> on any code snippet—to jump
+straight back to the workspace).</li>
+<li><strong>Four Integrated Tabs:</strong>
 <ol type="1">
 <li><strong>Book:</strong> Full multi-part reader for this entire book
-with global search, chapter outline menu, formatted Markdown tables
-&amp; callouts, and one-tap <strong>Run</strong>, <strong>Step</strong>,
-<strong>Edit</strong>, and <strong>Copy</strong> actions on every
-Shmorth code block.</li>
+with global search across all 14 chapters &amp; 570 words, chapter
+section outlines, formatted Markdown tables &amp; callouts, and one-tap
+<strong>Run</strong>, <strong>Step</strong>, <strong>Edit</strong>, and
+<strong>Copy</strong> actions on every Shmorth code block.</li>
 <li><strong>Tutorials:</strong> Concise quick-start guided lessons
-(<code>01</code> through <code>09</code>) with <strong>Run All in
-Console</strong> and <strong>Open All in Editor</strong>.</li>
+(<code>01</code> through <code>09</code>) with <strong>Run All</strong>
+and <strong>Open All in Editor</strong>.</li>
 <li><strong>Stack Lab:</strong> Interactive word-by-word visual
 execution stepper — step forward, step backward, or auto-play any
 expression while watching Data Stack cards, hex/float bit patterns,
@@ -3352,6 +3417,7 @@ exercises taking you from RPN basics to
 <code>CREATE</code>/<code>DOES&gt;</code>, <code>FLOAT</code>, and
 <code>VOCABULARY</code>.</li>
 </ol></li>
+</ul></li>
 <li><strong>Dictionary (<code>book</code> toolbar button):</strong> Live
 searchable browser of every vocabulary and word currently registered in
 the VM:
@@ -3364,8 +3430,9 @@ word name, stack effect, or description.</li>
 <li>Tap <code>+</code> to insert a word directly into the active Editor
 (or Console when full-screen), or tap a row to inspect its
 <strong>Visual Stack Effect Diagram</strong>, type legend, smart
-<code>ALSO &lt;VOCAB&gt;</code> helper, and direct Book Reference
-link!</li>
+<code>ALSO &lt;VOCAB&gt;</code> helper, and <strong>Book
+Chapter</strong> button (which opens the full-window Book scrolled
+straight to that word’s reference section!).</li>
 </ul></li>
 </ul>
 <hr />
@@ -3541,12 +3608,14 @@ and closes it!</li>
 <code>Int64</code> <code>id</code> (<code>1</code>, <code>2</code>,
 <code>3</code>, …) onto the Data Stack</strong>.</li>
 </ul></li>
-<li><strong>Wire Reactive Callbacks (<code>action</code>
-strings):</strong> Interactive controls accept a Shmorth code string
-(typically the name of a handler word like <code>S&quot; ON-SAVE&quot;</code>).
+<li><strong>Wire Reactive Callbacks (<code>xt</code> execution
+tokens):</strong> Interactive controls accept an <strong>execution token
+(<code>xt</code>)</strong> — obtained via <code>&#39; HANDLER</code> at top
+level, <code>[&#39;] HANDLER</code> inside <code>: ... ;</code>, or
+<code>:NONAME ... ;</code> inline (<code>0</code> for no callback).
 Whenever the user taps a button, slides a slider, flips a toggle, or
-submits a text field, iSHMORTH evaluates that Shmorth string on the main
-thread!</li>
+submits a text field, iSHMORTH executes that <code>xt</code> directly on
+the main thread with zero runtime parsing overhead!</li>
 <li><strong>Present (<code>SHOW</code>):</strong> <code>SHOW</code>
 opens the SwiftUI Canvas sheet (note: when launched via <strong>Launch
 in App Window</strong> or a Home Screen
@@ -3579,9 +3648,9 @@ VSTACK
     S&quot; Count: 0&quot; TEXT DUP lbl-id !
         28 S&gt;F SET-FONT-SIZE
     HSTACK
-        S&quot; -1&quot;    S&quot; DEC-COUNT&quot; BUTTON DROP
-        S&quot; Reset&quot; S&quot; RST-COUNT&quot; BUTTON DROP
-        S&quot; +1&quot;    S&quot; INC-COUNT&quot; BUTTON DROP
+        S&quot; -1&quot;    &#39; DEC-COUNT BUTTON DROP
+        S&quot; Reset&quot; &#39; RST-COUNT BUTTON DROP
+        S&quot; +1&quot;    &#39; INC-COUNT BUTTON DROP
     END
 END
 
@@ -3710,8 +3779,8 @@ TABVIEW
             S&quot; Home&quot; HEADER DROP
             SPACER
             S&quot; Actions&quot; MENU
-                S&quot; Light Haptic&quot;   S&quot; LIGHT&quot;   BUTTON DROP
-                S&quot; Success Haptic&quot; S&quot; SUCCESS&quot; BUTTON DROP
+                S&quot; Light Haptic&quot;   &#39; LIGHT   BUTTON DROP
+                S&quot; Success Haptic&quot; &#39; SUCCESS BUTTON DROP
             END
         END
         DIVIDER
@@ -3738,10 +3807,11 @@ SHOW</code></pre>
 (<code>Int64</code>)</strong> onto the Data Stack.</p>
 <h3 id="display-media-views">Display &amp; Media Views</h3>
 <ul>
-<li><code>HEADER ( cstr -- id )</code>: Bold <code>.title2</code>
-heading label.</li>
-<li><code>TEXT ( cstr -- id )</code>: Standard <code>.body</code> text
-label (wraps multi-line strings containing <code>\n</code>
+<li><code>HEADER ( cstr -- id )</code>: Bold <code>.headline</code>
+heading label (sized cleanly for both compact iPhone and wide iPad/Mac
+layouts).</li>
+<li><code>TEXT ( cstr -- id )</code>: Standard <code>.subheadline</code>
+text label (wraps multi-line strings containing <code>\n</code>
 automatically!).</li>
 <li><code>LABEL ( title sf-symbol -- id )</code>: Paired text + SF
 Symbol (<code>SwiftUI.Label</code>, e.g.,
@@ -3776,34 +3846,36 @@ activity indicator.</li>
 <tr>
 <th>Control Word</th>
 <th>Stack Effect</th>
-<th>How Callback &amp; State Reading Work</th>
+<th>How <code>xt</code> Callback &amp; State Reading Work</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>BUTTON</code></td>
-<td><code>( label action -- id )</code></td>
-<td>Evaluates <code>action</code> on tap</td>
+<td><code>( label xt -- id )</code></td>
+<td>Compact <code>.borderedProminent</code> button executing
+<code>xt</code> on tap (<code>&#39; WORD</code>, <code>[&#39;] WORD</code>, or
+<code>:NONAME ... ;</code>; <code>0</code> = no-op).</td>
 </tr>
 <tr>
 <td><code>TOGGLE</code></td>
 <td><code>( label flag -- id )</code></td>
 <td>Initial state <code>-1</code>/<code>0</code>. Attach callback with
-<code>TOGGLE-ACTION ( id action -- )</code>. Read/write with
+<code>TOGGLE-ACTION ( id xt -- )</code>. Read/write with
 <code>GET-FLAG</code> / <code>SET-FLAG</code>.</td>
 </tr>
 <tr>
 <td><code>SLIDER</code></td>
 <td><code>( label fmin fmax fval -- id )</code></td>
 <td>Shows live value badge. Attach callback with
-<code>SLIDER-ACTION ( id action -- )</code>. Read/write with
+<code>SLIDER-ACTION ( id xt -- )</code>. Read/write with
 <code>GET-VAL</code> / <code>SET-VAL</code>.</td>
 </tr>
 <tr>
 <td><code>FIELD</code></td>
 <td><code>( placeholder -- id )</code></td>
 <td>Single-line rounded text field. Attach submit callback with
-<code>FIELD-ACTION ( id action -- )</code>. Read/write with
+<code>FIELD-ACTION ( id xt -- )</code>. Read/write with
 <code>GET-TEXT</code> / <code>SET-TEXT</code>.</td>
 </tr>
 <tr>
@@ -3816,34 +3888,36 @@ activity indicator.</li>
 <tr>
 <td><code>TEXT-EDITOR</code></td>
 <td><code>( initialText -- id )</code></td>
-<td>Multi-line scrollable text editor (<code>minHeight: 100</code>).
+<td>Multi-line scrollable text editor (<code>minHeight: 88</code>).
 Read/write with <code>GET-TEXT</code> / <code>SET-TEXT</code>.</td>
 </tr>
 <tr>
 <td><code>STEPPER</code></td>
-<td><code>( label min max val action -- id )</code></td>
-<td>Integer <code>+</code>/<code>-</code> stepper (<code>action</code>
-can be <code>S&quot; &quot;</code> for none). Read/write with <code>GET-INT</code>
-/ <code>SET-INT</code>.</td>
+<td><code>( label min max val xt -- id )</code></td>
+<td>Integer <code>+</code>/<code>-</code> stepper (<code>xt</code> can
+be <code>0</code> for none). Read/write with <code>GET-INT</code> /
+<code>SET-INT</code>.</td>
 </tr>
 <tr>
 <td><code>PICKER</code></td>
-<td><code>( label csvOptions idx action -- id )</code></td>
+<td><code>( label csvOptions idx xt -- id )</code></td>
 <td>Comma-separated options (e.g. <code>S&quot; Low,Medium,High&quot;</code>),
-0-based <code>idx</code>. Read/write selected index with
-<code>GET-INT</code> / <code>SET-INT</code>.</td>
+0-based <code>idx</code>, callback <code>xt</code> (<code>0</code> for
+none). Read/write selected index with <code>GET-INT</code> /
+<code>SET-INT</code>.</td>
 </tr>
 <tr>
 <td><code>DATE-PICKER</code></td>
-<td><code>( label action -- id )</code></td>
-<td>Native calendar/time picker. Read/write Unix epoch seconds
-(<code>double</code>) with <code>GET-DATE</code> /
-<code>SET-DATE</code>.</td>
+<td><code>( label xt -- id )</code></td>
+<td>Native calendar/time picker (<code>xt</code> or <code>0</code>).
+Read/write Unix epoch seconds (<code>double</code>) with
+<code>GET-DATE</code> / <code>SET-DATE</code>.</td>
 </tr>
 <tr>
 <td><code>COLOR-PICKER</code></td>
-<td><code>( label hex action -- id )</code></td>
-<td>System color wheel! Read selected <code>#RRGGBB</code> string with
+<td><code>( label hex xt -- id )</code></td>
+<td>System color wheel (<code>xt</code> or <code>0</code>)! Read
+selected <code>#RRGGBB</code> string with
 <code>GET-COLOR ( id -- hex )</code>.</td>
 </tr>
 </tbody>
@@ -3969,8 +4043,8 @@ Modifier Pipeline (Applied in SwiftUI Order)</h3>
 <code>SET-SCALE ( id fscale -- )</code>,
 <code>SET-OFFSET ( id fx fy -- )</code></li>
 <li><strong>Custom Tap Gesture:</strong>
-<code>TAP-ACTION ( id action -- )</code> (makes <em>any</em> text, icon,
-shape, or image tappable!)</li>
+<code>TAP-ACTION ( id xt -- )</code> (makes <em>any</em> text, icon,
+shape, or image tappable; pass <code>0</code> to clear!)</li>
 </ol>
 <pre class="forth"><code>ALSO STRING ALSO FLOAT ALSO HAPTIC ALSO UI
 
@@ -3986,7 +4060,7 @@ S&quot; Tap This Badge!&quot; TEXT
     DUP 14 S&gt;F SET-RADIUS
     DUP S&quot; #818CF8&quot; 2 S&gt;F SET-BORDER
     DUP S&quot; black&quot; 8 S&gt;F 0 S&gt;F 4 S&gt;F SET-SHADOW
-    S&quot; MEDIUM  S\&quot; Tapped!\&quot; S\&quot; Custom TAP-ACTION works on any node.\&quot; ALERT&quot; TAP-ACTION
+    :NONAME MEDIUM  S&quot; Tapped!&quot; S&quot; Custom TAP-ACTION works on any node.&quot; ALERT ; TAP-ACTION
 
 SHOW</code></pre>
 <hr />
@@ -4422,13 +4496,14 @@ Vocabulary)</h3>
 <code>ERROR</code>) for web APIs: 1. They support full <strong>TLS /
 HTTPS</strong>, HTTP/2, system proxies, and custom headers
 (<code>SET-HEADER</code>) automatically. 2. They run
-<strong>non-blockingly</strong> in the background and invoke your
-Shmorth <code>callbackAction</code> string on <code>@MainActor</code>
-when the response arrives, keeping your SwiftUI interface silky-smooth!
-3. If you send a non-empty <code>POST</code> or <code>PUT</code> body
-without setting a <code>Content-Type</code> header,
-<code>ShmorthNetManager</code> defaults <code>Content-Type</code> to
-<code>application/json</code> automatically.</p>
+<strong>non-blockingly</strong> in the background and execute your
+Shmorth callback <code>xt</code> (<code>0</code> for none) on
+<code>@MainActor</code> when the response arrives, keeping your SwiftUI
+interface silky-smooth! 3. If you send a non-empty <code>POST</code> or
+<code>PUT</code> body without setting a <code>Content-Type</code>
+header, <code>ShmorthNetManager</code> defaults
+<code>Content-Type</code> to <code>application/json</code>
+automatically.</p>
 <pre class="forth"><code>ALSO STRING ALSO NET
 
 : ON-ZEN ( -- )
@@ -4439,7 +4514,7 @@ without setting a <code>Content-Type</code> header,
     THEN ;
 
 S&quot; User-Agent&quot; S&quot; iSHMORTH/1.0&quot; SET-HEADER
-S&quot; https://api.github.com/zen&quot; S&quot; ON-ZEN&quot; GET
+S&quot; https://api.github.com/zen&quot; &#39; ON-ZEN GET
 
 PREVIOUS PREVIOUS</code></pre>
 <h3 id="checking-connectivity-reachability-vocabulary">2. Checking
@@ -4483,9 +4558,9 @@ Non-Blocking Timers vs Blocking Sleeps (<code>TIMER</code>)</h3>
 <p>Like <code>NET</code>, iSHMORTH’s <code>TIMER</code> vocabulary
 combines <strong>two</strong> sets of timing tools: 1.
 <strong>Non-Blocking Main-Thread RunLoop Timers (Use These in UI
-Apps!):</strong> - <code>AFTER ( fsec action -- id )</code>: Evaluates
-<code>action</code> once after <code>fsec</code> seconds. -
-<code>EVERY ( fsec action -- id )</code>: Evaluates <code>action</code>
+Apps!):</strong> - <code>AFTER ( fsec xt -- id )</code>: Executes
+<code>xt</code> once after <code>fsec</code> seconds. -
+<code>EVERY ( fsec xt -- id )</code>: Executes <code>xt</code>
 repeatedly every <code>fsec</code> seconds (great for clocks, games, and
 live sensor polling!). - <code>CANCEL ( id -- )</code>,
 <code>CANCEL-ALL ( -- )</code>, <code>COUNT ( -- n )</code>. 2.
@@ -4552,9 +4627,11 @@ keep the screen awake during dashboards or workouts
 <code>-1 IDLE-TIMER</code> re-enables auto-lock).</li>
 <li><strong><code>LIFECYCLE</code>:</strong> Hook app state transitions
 (<code>ON-FOREGROUND</code>, <code>ON-BACKGROUND</code>,
-<code>ON-OPEN-URL</code>, <code>LAST-URL</code>, <code>CLEAR</code>).
-Save dirty state in <code>ON-BACKGROUND</code> and handle custom deep
-links (<code>ishmorth://...</code>) in <code>ON-OPEN-URL</code>!</li>
+<code>ON-OPEN-URL</code> — each taking an <code>xt</code> or
+<code>0</code> to clear — plus <code>LAST-URL</code> and
+<code>CLEAR</code>). Save dirty state in <code>ON-BACKGROUND</code> and
+handle custom deep links (<code>ishmorth://...</code>) in
+<code>ON-OPEN-URL</code>!</li>
 <li><strong><code>HAPTIC</code>:</strong> Tactile Taptic Engine feedback
 (<code>LIGHT</code>, <code>MEDIUM</code>, <code>HEAVY</code>,
 <code>SOFT</code>, <code>RIGID</code>, <code>SUCCESS</code>,
@@ -4640,7 +4717,7 @@ play (<code>S&quot; memo.m4a&quot; PLAY-FILE DROP</code>, <code>PAUSE</code>,
 <td><strong><code>CAMERA</code></strong></td>
 <td><code>AVCaptureSession</code></td>
 <td>Opens live QR / EAN-13 / EAN-8 / Code128 scanner sheet
-(<code>S&quot; ON-SCAN&quot; SCAN</code>); read <code>LAST-CODE</code> inside
+(<code>&#39; ON-SCAN SCAN</code>); read <code>LAST-CODE</code> inside
 <code>ON-SCAN</code>!</td>
 </tr>
 <tr>
@@ -4653,14 +4730,14 @@ play (<code>S&quot; memo.m4a&quot; PLAY-FILE DROP</code>, <code>PAUSE</code>,
 <tr>
 <td><strong><code>PHOTOS</code></strong></td>
 <td><code>PhotosUI</code> (<code>PHPicker</code>)</td>
-<td><code>S&quot; ON-PHOTO&quot; PICK</code> → writes chosen image to temp
-<code>.jpg</code> and runs <code>ON-PHOTO</code>, where
+<td><code>&#39; ON-PHOTO PICK</code> → writes chosen image to temp
+<code>.jpg</code> and executes <code>ON-PHOTO</code>, where
 <code>LAST-PATH</code> returns the local file path!</td>
 </tr>
 <tr>
 <td><strong><code>DOCPICKER</code></strong></td>
 <td><code>UIDocumentPicker</code></td>
-<td><code>S&quot; ON-DOC&quot; OPEN</code> → copies picked file and runs
+<td><code>&#39; ON-DOC OPEN</code> → copies picked file and executes
 <code>ON-DOC</code>, where <code>LAST-PATH</code> returns the file path
 (ready for <code>FILEIO</code>!)</td>
 </tr>
@@ -4830,7 +4907,7 @@ dict S&quot; author&quot; DICT-GET NS-&gt;STR TYPE CR     \ Ada Lovelace
 dict S&quot; year&quot;   DICT-GET NS-&gt;INT . CR        \ 1815
 
 \ 2. Objective-C Block Trampoline (() -&gt; Void)
-S&quot; .\&quot; Hello from an Objective-C @convention(block)!\&quot; CR&quot; MAKE-BLOCK0 CONSTANT blk
+:NONAME .&quot; Hello from an Objective-C @convention(block)!&quot; CR ; MAKE-BLOCK0 CONSTANT blk
 blk CALL-BLOCK0
 
 CLEAR   \ releases dict, name-ns, year-ns, blk in one shot!
@@ -4917,15 +4994,15 @@ S&quot; Quick Split&quot; TITLE
 VSTACK
     S&quot; Bill &amp; Tip Splitter&quot; HEADER DROP
     S&quot; Enter bill (e.g. 64.50)&quot; FIELD DUP bill-id !
-        S&quot; REFRESH-BILL&quot; FIELD-ACTION
+        &#39; REFRESH-BILL FIELD-ACTION
     S&quot; Tip %&quot; 0 S&gt;F 35 S&gt;F 18 S&gt;F SLIDER DUP tip-id !
-        S&quot; REFRESH-BILL&quot; SLIDER-ACTION
+        &#39; REFRESH-BILL SLIDER-ACTION
     S&quot; People&quot; 1 S&gt;F 10 S&gt;F 2 S&gt;F SLIDER DUP split-id !
-        S&quot; REFRESH-BILL&quot; SLIDER-ACTION
+        &#39; REFRESH-BILL SLIDER-ACTION
     DIVIDER
     S&quot; Each Person Pays: $0.00&quot; HEADER DUP summary-id !
         S&quot; accent&quot; SET-FG
-    S&quot; Reset Defaults&quot; S&quot; ON-RESET&quot; BUTTON DROP
+    S&quot; Reset Defaults&quot; &#39; ON-RESET BUTTON DROP
 END
 
 REFRESH-BILL
@@ -4965,8 +5042,8 @@ ALSO CHART
 : SHOW-HYDRATION-CHART ( -- )
     CLEAR
     S&quot; Hydration Today&quot; TITLE
-    S&quot;Logged&quot; GET-CUPS S&gt;F BAR
-    S&quot;Goal&quot;   8 S&gt;F BAR
+    S&quot; Logged&quot; GET-CUPS S&gt;F BAR
+    S&quot; Goal&quot;   8 S&gt;F BAR
     SHOW ;
 PREVIOUS
 
@@ -4976,11 +5053,11 @@ TABVIEW
     VSTACK
         S&quot; Daily Water&quot; HEADER DROP
         S&quot; Goal: 8 cups&quot; GET-CUPS S&gt;F 8 S&gt;F PROGRESS DUP prog-id ! DROP
-        S&quot; Cups&quot; 0 16 GET-CUPS S&quot; ON-STEP-CUPS&quot; STEPPER DUP cups-id ! DROP
+        S&quot; Cups&quot; 0 16 GET-CUPS &#39; ON-STEP-CUPS STEPPER DUP cups-id ! DROP
     END
     VSTACK
         S&quot; Analytics&quot; HEADER DROP
-        S&quot; Open Swift Chart&quot; S&quot; SHOW-HYDRATION-CHART&quot; BUTTON DROP
+        S&quot; Open Swift Chart&quot; &#39; SHOW-HYDRATION-CHART BUTTON DROP
     END
 END
 REFRESH-HYDRATION
@@ -5731,6 +5808,12 @@ on their switching words, and configures initial search order
 Evaluates <code>src</code> while capturing all <code>c-&gt;out</code>
 writes into <code>*out_buf</code> (caller <code>free</code>s
 <code>*out_buf</code>).</li>
+<li><code>int shm_exec_capture(shm_ctx *c, cell xt, char **out_buf, size_t *out_len)</code>:
+Validates that <code>xt</code> is 8-byte aligned within
+<code>[c-&gt;heap_base, c-&gt;hp)</code> with non-NULL <code>code</code>
+(<code>xt == 0</code> is a safe no-op returning <code>OK</code>),
+executes <code>(word *)xt</code>, and captures all
+<code>c-&gt;out</code> writes into <code>*out_buf</code>.</li>
 </ul>
 <h3 id="shmorthkit-shmorthkitshmorth.swift"><code>ShmorthKit</code>
 (<code>ShmorthKit/Shmorth.swift</code>)</h3>
@@ -5781,7 +5864,7 @@ writes into <code>*out_buf</code> (caller <code>free</code>s
 <code>lastError: ShmorthError?</code>, <code>clearError()</code>,
 <code>resetState()</code>,
 <code>walkbackNames() -&gt; [String]</code></li>
-<li><strong>Dictionary &amp; Primitives:</strong>
+<li><strong>Dictionary, XT Execution &amp; Primitives:</strong>
 <code>vocabularies: [ShmorthVocab]</code>,
 <code>searchOrder: [ShmorthVocab]</code>,
 <code>vocab(named: String) -&gt; ShmorthVocab?</code>,
@@ -5789,6 +5872,9 @@ writes into <code>*out_buf</code> (caller <code>free</code>s
 <code>register(words: [word], in: ShmorthVocab?)</code>,
 <code>define(_ name: String, doc: String?, immediate: Bool, in: ShmorthVocab?, body: @escaping (ShmorthVM) throws -&gt; Void) -&gt; ShmorthWord?</code>,
 <code>execute(_ word: ShmorthWord) throws</code>,
+<code>execute(xt: Int64) throws</code>,
+<code>executeCapturingOutput(xt: Int64) throws -&gt; String</code>,
+<code>wordName(forXT: Int64) -&gt; String?</code>,
 <code>comma(_ value: Int64) throws</code>,
 <code>nextToken() -&gt; String?</code>,
 <code>scan(until: Character) -&gt; String</code></li>
@@ -5871,18 +5957,18 @@ SYSTEM, and DL</p>
 </blockquote>
 <p>This chapter documents every primitive and compiled word in the
 Shmorth core (<code>shm_core</code>, registered in <code>FORTH</code>)
-and all 18 standard C and Shmorth modules (<code>279</code> words total,
+and all 18 standard C and Shmorth modules (<code>280</code> words total,
 plus the <code>VOCABULARY</code> and <code>USER</code> namespaces).
 Every entry specifies the exact stack effect, flags (<code>IMM</code> =
 <code>F_IMM</code>, <code>Compile-only</code> = raises
 <code>ERR_COMPILE_ONLY</code> when <code>STATE == 0</code>), low-level C
 semantics, error conditions, and usage examples.</p>
 <hr />
-<h2 id="core-vocabulary-forth-129-words">12.1 Core Vocabulary
-(<code>FORTH</code> — 129 Words)</h2>
+<h2 id="core-vocabulary-forth-130-words">12.1 Core Vocabulary
+(<code>FORTH</code> — 130 Words)</h2>
 <p><code>FORTH</code> is always the root vocabulary
 (<code>c-&gt;vocabs</code>) and sits at the bottom of the default search
-order so its 129 primitives are available everywhere without
+order so its 130 primitives are available everywhere without
 <code>ALSO</code>.</p>
 <h3 id="a.-data-stack-manipulation-19-words">A. Data Stack Manipulation
 (19 Words)</h3>
@@ -6449,8 +6535,8 @@ allocations).</td>
 </tr>
 </tbody>
 </table>
-<h3 id="f.-defining-words-execution-tokens-metaprogramming-19-words">F.
-Defining Words, Execution Tokens &amp; Metaprogramming (19 Words)</h3>
+<h3 id="f.-defining-words-execution-tokens-metaprogramming-20-words">F.
+Defining Words, Execution Tokens &amp; Metaprogramming (20 Words)</h3>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6474,6 +6560,15 @@ Defining Words, Execution Tokens &amp; Metaprogramming (19 Words)</h3>
 <td>Parses <code>name</code> (<code>ERR_SYNTAX</code> on EOF), allocates
 <code>shm_docol</code> word flagged <code>F_HIDDEN</code> in
 <code>c-&gt;current</code>, sets <code>c-&gt;state = 1</code>.</td>
+</tr>
+<tr>
+<td><code>:NONAME</code></td>
+<td><code>( -- xt )</code></td>
+<td>—</td>
+<td>Allocates an unlinked anonymous <code>shm_docol</code> word
+(<code>name == NULL</code>), pushes <code>(cell)w</code> onto Data
+Stack, and sets <code>c-&gt;state = 1</code> until <code>;</code>
+compiles its <code>0</code> terminator.</td>
 </tr>
 <tr>
 <td><code>;</code></td>
@@ -8516,25 +8611,27 @@ Display, Progress &amp; Media Controls (10 Words — All Push
 <tr>
 <td><code>TEXT</code></td>
 <td><code>( cstr -- id )</code></td>
-<td>Appends <code>.body</code> <code>Text(cstr)</code> left-aligned
-(<code>maxWidth: .infinity</code>) and pushes node <code>id</code>.</td>
+<td>Appends <code>.subheadline</code> <code>Text(cstr)</code>
+left-aligned (<code>maxWidth: .infinity</code>) and pushes node
+<code>id</code>.</td>
 </tr>
 <tr>
 <td><code>HEADER</code></td>
 <td><code>( cstr -- id )</code></td>
-<td>Appends bold <code>.title2</code> <code>Text(cstr)</code>
+<td>Appends bold <code>.headline</code> <code>Text(cstr)</code>
 left-aligned and pushes node <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>LABEL</code></td>
 <td><code>( title sf-symbol -- id )</code></td>
-<td>Appends <code>SwiftUI.Label(title, systemImage: sf-symbol)</code>
-and pushes <code>id</code>.</td>
+<td>Appends <code>.subheadline</code>
+<code>SwiftUI.Label(title, systemImage: sf-symbol)</code> and pushes
+<code>id</code>.</td>
 </tr>
 <tr>
 <td><code>ICON</code></td>
 <td><code>( sf-symbol -- id )</code></td>
-<td>Appends <code>.title2</code> <code>Image(systemName:)</code> tinted
+<td>Appends <code>.title3</code> <code>Image(systemName:)</code> tinted
 <code>.accentColor</code> and pushes <code>id</code>.</td>
 </tr>
 <tr>
@@ -8602,9 +8699,11 @@ Interactive Input Controls &amp; Action Binders (13 Words)</h3>
 <tbody>
 <tr>
 <td><code>BUTTON</code></td>
-<td><code>( label action -- id )</code></td>
-<td>Appends <code>.borderedProminent</code> <code>Button(label)</code>
-evaluating <code>action</code> on tap; pushes <code>id</code>.</td>
+<td><code>( label xt -- id )</code></td>
+<td>Appends compact <code>.borderedProminent</code>
+<code>Button(label)</code> (<code>.controlSize(.small)</code>) executing
+<code>xt</code> on tap (<code>0</code> = no-op); pushes
+<code>id</code>.</td>
 </tr>
 <tr>
 <td><code>TOGGLE</code></td>
@@ -8614,9 +8713,9 @@ evaluating <code>action</code> on tap; pushes <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>TOGGLE-ACTION</code></td>
-<td><code>( id action -- )</code></td>
-<td>Registers Shmorth <code>action</code> evaluated whenever toggle
-<code>id</code> changes value.</td>
+<td><code>( id xt -- )</code></td>
+<td>Registers Shmorth <code>xt</code> (<code>0</code> clears) executed
+whenever toggle <code>id</code> changes value.</td>
 </tr>
 <tr>
 <td><code>SLIDER</code></td>
@@ -8627,9 +8726,9 @@ pushes <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>SLIDER-ACTION</code></td>
-<td><code>( id action -- )</code></td>
-<td>Registers Shmorth <code>action</code> evaluated continuously as
-slider <code>id</code> moves.</td>
+<td><code>( id xt -- )</code></td>
+<td>Registers Shmorth <code>xt</code> (<code>0</code> clears) executed
+continuously as slider <code>id</code> moves.</td>
 </tr>
 <tr>
 <td><code>FIELD</code></td>
@@ -8640,10 +8739,10 @@ pushes <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>FIELD-ACTION</code></td>
-<td><code>( id action -- )</code></td>
-<td>Registers Shmorth <code>action</code> evaluated when user presses
-Return/Submit in <code>FIELD</code> or <code>SECURE-FIELD</code>
-<code>id</code>.</td>
+<td><code>( id xt -- )</code></td>
+<td>Registers Shmorth <code>xt</code> (<code>0</code> clears) executed
+when user presses Return/Submit in <code>FIELD</code> or
+<code>SECURE-FIELD</code> <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>SECURE-FIELD</code></td>
@@ -8657,39 +8756,40 @@ Return/Submit in <code>FIELD</code> or <code>SECURE-FIELD</code>
 <td><code>TEXT-EDITOR</code></td>
 <td><code>( initialText -- id )</code></td>
 <td>Appends multi-line <code>TextEditor</code>
-(<code>minHeight: 100</code>, subtle rounded border; read/write via
+(<code>minHeight: 88</code>, subtle rounded border; read/write via
 <code>GET-TEXT</code>/<code>SET-TEXT</code>); pushes
 <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>STEPPER</code></td>
-<td><code>( label min max val action -- id )</code></td>
+<td><code>( label min max val xt -- id )</code></td>
 <td>Appends integer <code>Stepper(&quot;\(label): \(value)&quot;)</code> clamped
 to <code>min...max</code> (<code>Int64</code> integers, not floats!).
-Pass <code>S&quot; &quot;</code> for no action; pushes <code>id</code>.</td>
+Pass <code>0</code> for no callback; pushes <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>PICKER</code></td>
-<td><code>( label csvOptions idx action -- id )</code></td>
+<td><code>( label csvOptions idx xt -- id )</code></td>
 <td>Splits <code>csvOptions</code> on <code>&quot;,&quot;</code> (trimming
 whitespace around each option), selects 0-based <code>idx</code>
-(<code>Int64</code>), evaluates <code>action</code> (if non-empty) on
-change; pushes <code>id</code>.</td>
+(<code>Int64</code>), executes <code>xt</code> (if non-zero) on change;
+pushes <code>id</code>.</td>
 </tr>
 <tr>
 <td><code>DATE-PICKER</code></td>
-<td><code>( label action -- id )</code></td>
+<td><code>( label xt -- id )</code></td>
 <td>Appends <code>DatePicker(label)</code> initialized to
-<code>Date()</code> (<code>timeIntervalSince1970</code>); evaluates
-<code>action</code> on change; pushes <code>id</code>.</td>
+<code>Date()</code> (<code>timeIntervalSince1970</code>); executes
+<code>xt</code> (<code>0</code> = none) on change; pushes
+<code>id</code>.</td>
 </tr>
 <tr>
 <td><code>COLOR-PICKER</code></td>
-<td><code>( label hex action -- id )</code></td>
+<td><code>( label hex xt -- id )</code></td>
 <td>Appends <code>ColorPicker(label)</code> initialized to color
-<code>hex</code> (e.g. <code>S&quot; #007AFF&quot;</code>), evaluates
-<code>action</code> on change, and stores chosen <code>#RRGGBB</code>;
-pushes <code>id</code>.</td>
+<code>hex</code> (e.g. <code>S&quot; #007AFF&quot;</code>), executes
+<code>xt</code> (<code>0</code> = none) on change, and stores chosen
+<code>#RRGGBB</code>; pushes <code>id</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -8913,9 +9013,9 @@ restores visibility when <code>0</code>.</td>
 </tr>
 <tr>
 <td><code>TAP-ACTION</code></td>
-<td><code>( id action -- )</code></td>
-<td>Attaches <code>.onTapGesture</code> evaluating Shmorth
-<code>action</code> (pass <code>S&quot; &quot;</code> to clear).</td>
+<td><code>( id xt -- )</code></td>
+<td>Attaches <code>.onTapGesture</code> executing Shmorth
+<code>xt</code> (pass <code>0</code> to clear).</td>
 </tr>
 </tbody>
 </table>
@@ -9382,21 +9482,21 @@ Words)</h2>
 <tbody>
 <tr>
 <td><code>ON-FOREGROUND</code></td>
-<td><code>( action -- )</code></td>
-<td>Registers Shmorth <code>action</code> evaluated whenever
-<code>scenePhase</code> becomes <code>.active</code>.</td>
+<td><code>( xt -- )</code></td>
+<td>Registers Shmorth <code>xt</code> (<code>0</code> clears) executed
+whenever <code>scenePhase</code> becomes <code>.active</code>.</td>
 </tr>
 <tr>
 <td><code>ON-BACKGROUND</code></td>
-<td><code>( action -- )</code></td>
-<td>Registers Shmorth <code>action</code> evaluated whenever
-<code>scenePhase</code> becomes <code>.background</code>.</td>
+<td><code>( xt -- )</code></td>
+<td>Registers Shmorth <code>xt</code> (<code>0</code> clears) executed
+whenever <code>scenePhase</code> becomes <code>.background</code>.</td>
 </tr>
 <tr>
 <td><code>ON-OPEN-URL</code></td>
-<td><code>( action -- )</code></td>
-<td>Registers Shmorth <code>action</code> evaluated when app opens any
-non-<code>ishmorth://run</code> URL.</td>
+<td><code>( xt -- )</code></td>
+<td>Registers Shmorth <code>xt</code> (<code>0</code> clears) executed
+when app opens any non-<code>ishmorth://run</code> URL.</td>
 </tr>
 <tr>
 <td><code>LAST-URL</code></td>
@@ -9858,17 +9958,17 @@ Words)</h2>
 <tbody>
 <tr>
 <td><code>AFTER</code></td>
-<td><code>( fsec action -- id )</code></td>
+<td><code>( fsec xt -- id )</code></td>
 <td>Schedules one-shot <code>Timer</code> (<code>max(0.01, fsec)</code>
-sec) invoking <code>action</code> on <code>@MainActor</code>; pushes
-timer <code>id</code>.</td>
+sec) executing <code>xt</code> on <code>@MainActor</code>; pushes timer
+<code>id</code>.</td>
 </tr>
 <tr>
 <td><code>EVERY</code></td>
-<td><code>( fsec action -- id )</code></td>
+<td><code>( fsec xt -- id )</code></td>
 <td>Schedules repeating <code>Timer</code> (<code>max(0.01, fsec)</code>
-sec) invoking <code>action</code> on <code>@MainActor</code>; pushes
-timer <code>id</code>.</td>
+sec) executing <code>xt</code> on <code>@MainActor</code>; pushes timer
+<code>id</code>.</td>
 </tr>
 <tr>
 <td><code>CANCEL</code></td>
@@ -9918,27 +10018,29 @@ for subsequent requests.</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
-<td><code>( url callbackAction -- )</code></td>
+<td><code>( url xt -- )</code></td>
 <td>Starts async <code>URLSession</code> <code>GET</code>; stores
-status/body/error and evaluates <code>callbackAction</code> on
-<code>@MainActor</code> upon completion.</td>
+status/body/error and executes <code>xt</code> (<code>0</code> = none)
+on <code>@MainActor</code> upon completion.</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
-<td><code>( url body callbackAction -- )</code></td>
+<td><code>( url body xt -- )</code></td>
 <td>Starts async <code>POST</code> with UTF-8 <code>body</code>
 (defaults <code>Content-Type</code> to <code>application/json</code> if
-unset).</td>
+unset) and executes <code>xt</code> on completion.</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
-<td><code>( url body callbackAction -- )</code></td>
-<td>Starts async <code>PUT</code> with UTF-8 <code>body</code>.</td>
+<td><code>( url body xt -- )</code></td>
+<td>Starts async <code>PUT</code> with UTF-8 <code>body</code> and
+executes <code>xt</code> on completion.</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
-<td><code>( url callbackAction -- )</code></td>
-<td>Starts async <code>DELETE</code> request.</td>
+<td><code>( url xt -- )</code></td>
+<td>Starts async <code>DELETE</code> request and executes
+<code>xt</code> on completion.</td>
 </tr>
 <tr>
 <td><code>STATUS</code></td>
@@ -10033,10 +10135,11 @@ System File Picker (2 Words)</h3>
 <tbody>
 <tr>
 <td><code>OPEN</code></td>
-<td><code>( callbackAction -- )</code></td>
+<td><code>( xt -- )</code></td>
 <td>Presents
 <code>UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)</code>,
-stores copied path, and evaluates <code>callbackAction</code>.</td>
+stores copied path, and executes <code>xt</code> (<code>0</code> =
+none).</td>
 </tr>
 <tr>
 <td><code>LAST-PATH</code></td>
@@ -10063,11 +10166,11 @@ stores copied path, and evaluates <code>callbackAction</code>.</td>
 <tbody>
 <tr>
 <td><code>PICK</code></td>
-<td><code>( callbackAction -- )</code></td>
+<td><code>( xt -- )</code></td>
 <td>Presents <code>PHPickerViewController</code> (<code>.images</code>,
 limit <code>1</code>), writes selected image as <code>0.9</code>-quality
-JPEG into <code>NSTemporaryDirectory()</code>, and evaluates
-<code>callbackAction</code>.</td>
+JPEG into <code>NSTemporaryDirectory()</code>, and executes
+<code>xt</code> (<code>0</code> = none).</td>
 </tr>
 <tr>
 <td><code>LAST-PATH</code></td>
@@ -10464,11 +10567,11 @@ QR &amp; Barcode Scanner Sheet (3 Words)</h3>
 <tbody>
 <tr>
 <td><code>SCAN</code></td>
-<td><code>( callbackAction -- )</code></td>
+<td><code>( xt -- )</code></td>
 <td>Presents <code>ShmorthCameraScannerSheet</code> scanning
 <code>.qr</code>, <code>.ean13</code>, <code>.ean8</code>, and
 <code>.code128</code> codes; auto-dismisses on first read, saves
-payload, and evaluates <code>callbackAction</code>.</td>
+payload, and executes <code>xt</code> (<code>0</code> = none).</td>
 </tr>
 <tr>
 <td><code>LAST-CODE</code></td>
@@ -10850,26 +10953,26 @@ and retains result (<code>0</code> if <code>nil</code>).</td>
 </tr>
 <tr>
 <td><code>MAKE-BLOCK0</code></td>
-<td><code>( action -- handle )</code></td>
+<td><code>( xt -- handle )</code></td>
 <td>Creates &amp; retains an
 <code>@convention(block) () -&gt; Void</code> closure dispatching
-<code>action</code> on <code>@MainActor</code>.</td>
+<code>xt</code> on <code>@MainActor</code>.</td>
 </tr>
 <tr>
 <td><code>MAKE-BLOCK-STR</code></td>
-<td><code>( action -- handle )</code></td>
+<td><code>( xt -- handle )</code></td>
 <td>Creates &amp; retains an
 <code>@convention(block) (NSString?) -&gt; Void</code> closure storing
 its argument in <code>LAST-ARG</code> and dispatching
-<code>action</code>.</td>
+<code>xt</code>.</td>
 </tr>
 <tr>
 <td><code>MAKE-BLOCK-INT</code></td>
-<td><code>( action -- handle )</code></td>
+<td><code>( xt -- handle )</code></td>
 <td>Creates &amp; retains an
 <code>@convention(block) (NSInteger) -&gt; Void</code> closure storing
 its argument in <code>LAST-INT</code> and dispatching
-<code>action</code>.</td>
+<code>xt</code>.</td>
 </tr>
 <tr>
 <td><code>LAST-ARG</code></td>

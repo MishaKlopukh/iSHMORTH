@@ -25,18 +25,24 @@ private func makeHWVocabulary(_ name: String, doc: String, on vm: ShmorthVM) -> 
 final class ShmorthCameraStore: ObservableObject {
     @Published var isPresented: Bool = false
     @Published var lastCode: String = ""
-    var onScanAction: String?
-    private var runAction: (@MainActor (String) -> Void)?
+    var onScanXT: Int64 = 0
+    private var runAction: (@MainActor (Int64) -> Void)?
 
-    func bind(runAction: @escaping @MainActor (String) -> Void) {
+    func clear() {
+        isPresented = false
+        lastCode = ""
+        onScanXT = 0
+    }
+
+    func bind(runAction: @escaping @MainActor (Int64) -> Void) {
         self.runAction = runAction
     }
 
     func handleScannedCode(_ code: String) {
         lastCode = code
         isPresented = false
-        if let action = onScanAction, !action.isEmpty {
-            runAction?(action)
+        if onScanXT != 0 {
+            runAction?(onScanXT)
         }
     }
 }
@@ -246,16 +252,16 @@ func registerShmorthHardwarePrimitives(
     cameraStore: ShmorthCameraStore,
     sttManager: ShmorthSTTManager,
     bleManager: ShmorthBLEManager,
-    runAction: @escaping @MainActor (String) -> Void
+    runAction: @escaping @MainActor (Int64) -> Void
 ) {
     cameraStore.bind(runAction: runAction)
 
     // MARK: CAMERA
     if let cam = makeHWVocabulary("CAMERA", doc: "( -- ) Camera QR/barcode scanner", on: vm) {
-        vm.define("SCAN", doc: "( callbackAction -- ) Open QR/barcode scanner sheet", in: cam) { vm in
-            let cb = try vm.popString()
+        vm.define("SCAN", doc: "( xt -- ) Open QR/barcode scanner sheet and invoke xt on scan", in: cam) { vm in
+            let xt = try vm.pop()
             MainActor.assumeIsolated {
-                cameraStore.onScanAction = cb
+                cameraStore.onScanXT = xt
                 cameraStore.isPresented = true
             }
         }

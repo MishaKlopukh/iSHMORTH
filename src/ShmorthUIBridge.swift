@@ -25,23 +25,23 @@ struct ShmorthNodeStyle {
     var scale: Double?
     var offsetX: Double = 0
     var offsetY: Double = 0
-    var tapAction: String?
+    var tapActionXT: Int64?
 }
 
 enum ShmorthUINode: Identifiable {
     case text(id: Int64, content: String, isHeader: Bool)
-    case button(id: Int64, label: String, action: String)
-    case toggle(id: Int64, label: String, isOn: Bool, action: String?)
-    case slider(id: Int64, label: String, value: Double, min: Double, max: Double, action: String?)
-    case field(id: Int64, placeholder: String, text: String, action: String?)
-    case secureField(id: Int64, placeholder: String, text: String, action: String?)
+    case button(id: Int64, label: String, actionXT: Int64)
+    case toggle(id: Int64, label: String, isOn: Bool, actionXT: Int64?)
+    case slider(id: Int64, label: String, value: Double, min: Double, max: Double, actionXT: Int64?)
+    case field(id: Int64, placeholder: String, text: String, actionXT: Int64?)
+    case secureField(id: Int64, placeholder: String, text: String, actionXT: Int64?)
     case textEditor(id: Int64, text: String)
-    case stepper(id: Int64, label: String, value: Int64, min: Int64, max: Int64, action: String?)
-    case picker(id: Int64, label: String, options: [String], selectedIndex: Int, action: String?)
-    case datePicker(id: Int64, label: String, timestamp: Double, action: String?)
+    case stepper(id: Int64, label: String, value: Int64, min: Int64, max: Int64, actionXT: Int64?)
+    case picker(id: Int64, label: String, options: [String], selectedIndex: Int, actionXT: Int64?)
+    case datePicker(id: Int64, label: String, timestamp: Double, actionXT: Int64?)
     case progress(id: Int64, label: String, value: Double, total: Double, indeterminate: Bool)
     case gauge(id: Int64, label: String, value: Double, min: Double, max: Double)
-    case colorPicker(id: Int64, label: String, hex: String, action: String?)
+    case colorPicker(id: Int64, label: String, hex: String, actionXT: Int64?)
     case imageURL(id: Int64, url: String)
     case link(id: Int64, label: String, url: String)
     case label(id: Int64, title: String, systemName: String)
@@ -193,8 +193,8 @@ final class ShmorthUIStore: ObservableObject {
 
     func setColorHex(id: Int64, hex: String) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .colorPicker(let id, let label, _, let action) = node {
-                node = .colorPicker(id: id, label: label, hex: hex, action: action)
+            if case .colorPicker(let id, let label, _, let actionXT) = node {
+                node = .colorPicker(id: id, label: label, hex: hex, actionXT: actionXT)
             }
         }
     }
@@ -254,9 +254,9 @@ final class ShmorthUIStore: ObservableObject {
 
     func setStepperValue(id: Int64, value: Int64) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .stepper(let id, let label, _, let minVal, let maxVal, let action) = node {
+            if case .stepper(let id, let label, _, let minVal, let maxVal, let actionXT) = node {
                 node = .stepper(
-                    id: id, label: label, value: value, min: minVal, max: maxVal, action: action)
+                    id: id, label: label, value: value, min: minVal, max: maxVal, actionXT: actionXT)
             }
         }
     }
@@ -270,9 +270,9 @@ final class ShmorthUIStore: ObservableObject {
 
     func setPickerIndex(id: Int64, index: Int) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .picker(let id, let label, let options, _, let action) = node {
+            if case .picker(let id, let label, let options, _, let actionXT) = node {
                 node = .picker(
-                    id: id, label: label, options: options, selectedIndex: index, action: action)
+                    id: id, label: label, options: options, selectedIndex: index, actionXT: actionXT)
             }
         }
     }
@@ -284,8 +284,8 @@ final class ShmorthUIStore: ObservableObject {
 
     func setDatePicker(id: Int64, timestamp: Double) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .datePicker(let id, let label, _, let action) = node {
-                node = .datePicker(id: id, label: label, timestamp: timestamp, action: action)
+            if case .datePicker(let id, let label, _, let actionXT) = node {
+                node = .datePicker(id: id, label: label, timestamp: timestamp, actionXT: actionXT)
             }
         }
     }
@@ -321,10 +321,10 @@ final class ShmorthUIStore: ObservableObject {
     func setInt(id: Int64, value: Int64) {
         _ = updateNode(id: id, in: &roots) { node in
             switch node {
-            case .picker(let id, let label, let options, _, let action):
-                node = .picker(id: id, label: label, options: options, selectedIndex: max(0, min(options.count - 1, Int(value))), action: action)
-            case .stepper(let id, let label, _, let minVal, let maxVal, let action):
-                node = .stepper(id: id, label: label, value: max(minVal, min(maxVal, value)), min: minVal, max: maxVal, action: action)
+            case .picker(let id, let label, let options, _, let actionXT):
+                node = .picker(id: id, label: label, options: options, selectedIndex: max(0, min(options.count - 1, Int(value))), actionXT: actionXT)
+            case .stepper(let id, let label, _, let minVal, let maxVal, let actionXT):
+                node = .stepper(id: id, label: label, value: max(minVal, min(maxVal, value)), min: minVal, max: maxVal, actionXT: actionXT)
             default:
                 break
             }
@@ -459,16 +459,16 @@ final class ShmorthUIStore: ObservableObject {
             switch node {
             case .text(let id, _, let isHeader):
                 node = .text(id: id, content: value, isHeader: isHeader)
-            case .button(let id, _, let action):
-                node = .button(id: id, label: value, action: action)
-            case .field(let id, let placeholder, _, let action):
-                node = .field(id: id, placeholder: placeholder, text: value, action: action)
-            case .secureField(let id, let placeholder, _, let action):
-                node = .secureField(id: id, placeholder: placeholder, text: value, action: action)
+            case .button(let id, _, let actionXT):
+                node = .button(id: id, label: value, actionXT: actionXT)
+            case .field(let id, let placeholder, _, let actionXT):
+                node = .field(id: id, placeholder: placeholder, text: value, actionXT: actionXT)
+            case .secureField(let id, let placeholder, _, let actionXT):
+                node = .secureField(id: id, placeholder: placeholder, text: value, actionXT: actionXT)
             case .textEditor(let id, _):
                 node = .textEditor(id: id, text: value)
-            case .toggle(let id, _, let isOn, let action):
-                node = .toggle(id: id, label: value, isOn: isOn, action: action)
+            case .toggle(let id, _, let isOn, let actionXT):
+                node = .toggle(id: id, label: value, isOn: isOn, actionXT: actionXT)
             default:
                 break
             }
@@ -491,16 +491,16 @@ final class ShmorthUIStore: ObservableObject {
 
     func setToggle(id: Int64, isOn: Bool) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .toggle(let id, let label, _, let action) = node {
-                node = .toggle(id: id, label: label, isOn: isOn, action: action)
+            if case .toggle(let id, let label, _, let actionXT) = node {
+                node = .toggle(id: id, label: label, isOn: isOn, actionXT: actionXT)
             }
         }
     }
 
-    func setToggleAction(id: Int64, action: String) {
+    func setToggleAction(id: Int64, actionXT: Int64?) {
         _ = updateNode(id: id, in: &roots) { node in
             if case .toggle(let id, let label, let isOn, _) = node {
-                node = .toggle(id: id, label: label, isOn: isOn, action: action)
+                node = .toggle(id: id, label: label, isOn: isOn, actionXT: actionXT)
             }
         }
     }
@@ -514,18 +514,18 @@ final class ShmorthUIStore: ObservableObject {
 
     func setSlider(id: Int64, value: Double) {
         _ = updateNode(id: id, in: &roots) { node in
-            if case .slider(let id, let label, _, let minVal, let maxVal, let action) = node {
+            if case .slider(let id, let label, _, let minVal, let maxVal, let actionXT) = node {
                 node = .slider(
-                    id: id, label: label, value: value, min: minVal, max: maxVal, action: action)
+                    id: id, label: label, value: value, min: minVal, max: maxVal, actionXT: actionXT)
             }
         }
     }
 
-    func setSliderAction(id: Int64, action: String) {
+    func setSliderAction(id: Int64, actionXT: Int64?) {
         _ = updateNode(id: id, in: &roots) { node in
             if case .slider(let id, let label, let value, let minVal, let maxVal, _) = node {
                 node = .slider(
-                    id: id, label: label, value: value, min: minVal, max: maxVal, action: action)
+                    id: id, label: label, value: value, min: minVal, max: maxVal, actionXT: actionXT)
             }
         }
     }
@@ -540,23 +540,23 @@ final class ShmorthUIStore: ObservableObject {
     func setFieldText(id: Int64, text: String) {
         _ = updateNode(id: id, in: &roots) { node in
             switch node {
-            case .field(let id, let placeholder, _, let action):
-                node = .field(id: id, placeholder: placeholder, text: text, action: action)
-            case .secureField(let id, let placeholder, _, let action):
-                node = .secureField(id: id, placeholder: placeholder, text: text, action: action)
+            case .field(let id, let placeholder, _, let actionXT):
+                node = .field(id: id, placeholder: placeholder, text: text, actionXT: actionXT)
+            case .secureField(let id, let placeholder, _, let actionXT):
+                node = .secureField(id: id, placeholder: placeholder, text: text, actionXT: actionXT)
             default:
                 break
             }
         }
     }
 
-    func setFieldAction(id: Int64, action: String) {
+    func setFieldAction(id: Int64, actionXT: Int64?) {
         _ = updateNode(id: id, in: &roots) { node in
             switch node {
             case .field(let id, let placeholder, let text, _):
-                node = .field(id: id, placeholder: placeholder, text: text, action: action)
+                node = .field(id: id, placeholder: placeholder, text: text, actionXT: actionXT)
             case .secureField(let id, let placeholder, let text, _):
-                node = .secureField(id: id, placeholder: placeholder, text: text, action: action)
+                node = .secureField(id: id, placeholder: placeholder, text: text, actionXT: actionXT)
             default:
                 break
             }
@@ -568,7 +568,7 @@ final class ShmorthUIStore: ObservableObject {
 func registerShmorthUIPrimitives(
     on vm: ShmorthVM,
     store: ShmorthUIStore,
-    runAction: @escaping @MainActor (String) -> Void
+    runAction: @escaping @MainActor (Int64) -> Void
 ) {
     let savedCurrent = vm.rawContext.pointee.current
     vm.rawContext.pointee.current = nil
@@ -619,13 +619,13 @@ func registerShmorthUIPrimitives(
     }
 
     vm.define(
-        "BUTTON", doc: "( label action -- id ) Add a button running shmorth code on tap", in: ui
+        "BUTTON", doc: "( label xt -- id ) Add a button executing xt on tap", in: ui
     ) { vm in
-        let action = try vm.popString()
+        let xt = try vm.pop()
         let label = try vm.popString()
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
-            store.append(.button(id: id, label: label, action: action))
+            store.append(.button(id: id, label: label, actionXT: xt))
             return id
         }
         try vm.push(id)
@@ -636,17 +636,17 @@ func registerShmorthUIPrimitives(
         let label = try vm.popString()
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
-            store.append(.toggle(id: id, label: label, isOn: flag, action: nil))
+            store.append(.toggle(id: id, label: label, isOn: flag, actionXT: nil))
             return id
         }
         try vm.push(id)
     }
 
-    vm.define("TOGGLE-ACTION", doc: "( id action -- ) Run shmorth code when toggle changes", in: ui)
+    vm.define("TOGGLE-ACTION", doc: "( id xt -- ) Execute xt when toggle changes (0 to clear)", in: ui)
     { vm in
-        let action = try vm.popString()
+        let xt = try vm.pop()
         let id = try vm.pop()
-        MainActor.assumeIsolated { store.setToggleAction(id: id, action: action) }
+        MainActor.assumeIsolated { store.setToggleAction(id: id, actionXT: xt == 0 ? nil : xt) }
     }
 
     vm.define("SLIDER", doc: "( label fmin fmax fval -- id ) Add a floating-point slider", in: ui) {
@@ -658,34 +658,34 @@ func registerShmorthUIPrimitives(
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
             store.append(
-                .slider(id: id, label: label, value: value, min: minVal, max: maxVal, action: nil))
+                .slider(id: id, label: label, value: value, min: minVal, max: maxVal, actionXT: nil))
             return id
         }
         try vm.push(id)
     }
 
-    vm.define("SLIDER-ACTION", doc: "( id action -- ) Run shmorth code when slider changes", in: ui)
+    vm.define("SLIDER-ACTION", doc: "( id xt -- ) Execute xt when slider changes (0 to clear)", in: ui)
     { vm in
-        let action = try vm.popString()
+        let xt = try vm.pop()
         let id = try vm.pop()
-        MainActor.assumeIsolated { store.setSliderAction(id: id, action: action) }
+        MainActor.assumeIsolated { store.setSliderAction(id: id, actionXT: xt == 0 ? nil : xt) }
     }
 
     vm.define("FIELD", doc: "( placeholder -- id ) Add a text input field", in: ui) { vm in
         let placeholder = try vm.popString()
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
-            store.append(.field(id: id, placeholder: placeholder, text: "", action: nil))
+            store.append(.field(id: id, placeholder: placeholder, text: "", actionXT: nil))
             return id
         }
         try vm.push(id)
     }
 
-    vm.define("FIELD-ACTION", doc: "( id action -- ) Run shmorth code when field submits", in: ui) {
+    vm.define("FIELD-ACTION", doc: "( id xt -- ) Execute xt when field submits (0 to clear)", in: ui) {
         vm in
-        let action = try vm.popString()
+        let xt = try vm.pop()
         let id = try vm.pop()
-        MainActor.assumeIsolated { store.setFieldAction(id: id, action: action) }
+        MainActor.assumeIsolated { store.setFieldAction(id: id, actionXT: xt == 0 ? nil : xt) }
     }
 
     vm.define("ICON", doc: "( sf-symbol -- id ) Add an SF Symbol image", in: ui) { vm in
@@ -778,13 +778,13 @@ func registerShmorthUIPrimitives(
         MainActor.assumeIsolated { store.beginNavLink(title: title) }
     }
 
-    vm.define("COLOR-PICKER", doc: "( label hex action -- id ) Add a ColorPicker", in: ui) { vm in
-        let action = try vm.popString()
+    vm.define("COLOR-PICKER", doc: "( label hex xt -- id ) Add a ColorPicker (xt or 0)", in: ui) { vm in
+        let xt = try vm.pop()
         let hex = try vm.popString()
         let label = try vm.popString()
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
-            store.append(.colorPicker(id: id, label: label, hex: hex, action: action.isEmpty ? nil : action))
+            store.append(.colorPicker(id: id, label: label, hex: hex, actionXT: xt == 0 ? nil : xt))
             return id
         }
         try vm.push(id)
@@ -839,7 +839,7 @@ func registerShmorthUIPrimitives(
         let placeholder = try vm.popString()
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
-            store.append(.secureField(id: id, placeholder: placeholder, text: "", action: nil))
+            store.append(.secureField(id: id, placeholder: placeholder, text: "", actionXT: nil))
             return id
         }
         try vm.push(id)
@@ -856,9 +856,9 @@ func registerShmorthUIPrimitives(
         try vm.push(id)
     }
 
-    vm.define("STEPPER", doc: "( label min max val action -- id ) Add an integer Stepper", in: ui) {
+    vm.define("STEPPER", doc: "( label min max val xt -- id ) Add an integer Stepper (xt or 0)", in: ui) {
         vm in
-        let action = try vm.popString()
+        let xt = try vm.pop()
         let val = try vm.pop()
         let maxVal = try vm.pop()
         let minVal = try vm.pop()
@@ -868,7 +868,7 @@ func registerShmorthUIPrimitives(
             store.append(
                 .stepper(
                     id: id, label: label, value: val, min: minVal, max: maxVal,
-                    action: action.isEmpty ? nil : action))
+                    actionXT: xt == 0 ? nil : xt))
             return id
         }
         try vm.push(id)
@@ -876,10 +876,10 @@ func registerShmorthUIPrimitives(
 
     vm.define(
         "PICKER",
-        doc: "( label csvOptions idx action -- id ) Add a Picker with comma-separated options",
+        doc: "( label csvOptions idx xt -- id ) Add a Picker with comma-separated options (xt or 0)",
         in: ui
     ) { vm in
-        let action = try vm.popString()
+        let xt = try vm.pop()
         let idx = Int(try vm.pop())
         let csv = try vm.popString()
         let label = try vm.popString()
@@ -889,21 +889,21 @@ func registerShmorthUIPrimitives(
             store.append(
                 .picker(
                     id: id, label: label, options: options, selectedIndex: max(0, idx),
-                    action: action.isEmpty ? nil : action))
+                    actionXT: xt == 0 ? nil : xt))
             return id
         }
         try vm.push(id)
     }
 
-    vm.define("DATE-PICKER", doc: "( label action -- id ) Add a DatePicker", in: ui) { vm in
-        let action = try vm.popString()
+    vm.define("DATE-PICKER", doc: "( label xt -- id ) Add a DatePicker (xt or 0)", in: ui) { vm in
+        let xt = try vm.pop()
         let label = try vm.popString()
         let id = MainActor.assumeIsolated { () -> Int64 in
             let id = store.allocateID()
             store.append(
                 .datePicker(
                     id: id, label: label, timestamp: Date().timeIntervalSince1970,
-                    action: action.isEmpty ? nil : action))
+                    actionXT: xt == 0 ? nil : xt))
             return id
         }
         try vm.push(id)
@@ -1165,11 +1165,11 @@ func registerShmorthUIPrimitives(
         }
     }
 
-    vm.define("TAP-ACTION", doc: "( id action -- ) Run shmorth code when node is tapped", in: ui) { vm in
-        let action = try vm.popString()
+    vm.define("TAP-ACTION", doc: "( id xt -- ) Execute xt when node is tapped (0 to clear)", in: ui) { vm in
+        let xt = try vm.pop()
         let id = try vm.pop()
         MainActor.assumeIsolated {
-            store.updateStyle(id: id) { $0.tapAction = action.isEmpty ? nil : action }
+            store.updateStyle(id: id) { $0.tapActionXT = xt == 0 ? nil : xt }
         }
     }
 
@@ -1180,7 +1180,7 @@ struct ShmorthCanvasSheet: View {
     @ObservedObject var store: ShmorthUIStore
     var isStandalone: Bool = false
     var onExitStandalone: (() -> Void)? = nil
-    var onAction: (String) -> Void
+    var onAction: (Int64) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -1204,13 +1204,13 @@ struct ShmorthCanvasSheet: View {
                     .padding()
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 10) {
                             ForEach(store.roots) { node in
                                 NodeView(node: node, store: store, onAction: onAction)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
+                        .padding(12)
                     }
                 }
             }
@@ -1256,7 +1256,7 @@ struct ShmorthCanvasSheet: View {
 private struct NodeView: View {
     let node: ShmorthUINode
     @ObservedObject var store: ShmorthUIStore
-    var onAction: (String) -> Void
+    var onAction: (Int64) -> Void
 
     var body: some View {
         let style = store.styles[node.id]
@@ -1269,32 +1269,44 @@ private struct NodeView: View {
         switch node {
         case .text(_, let content, let isHeader):
             Text(content)
-                .font(isHeader ? .title2.weight(.bold) : .body)
+                .font(isHeader ? .headline.weight(.bold) : .subheadline)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-        case .button(_, let label, let action):
-            Button(label) {
-                onAction(action)
+        case .button(_, let label, let actionXT):
+            Button {
+                if actionXT != 0 {
+                    onAction(actionXT)
+                }
+            } label: {
+                Text(label)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.small)
 
-        case .toggle(let id, let label, let isOn, let action):
+        case .toggle(let id, let label, let isOn, let actionXT):
             Toggle(
                 label,
                 isOn: Binding(
                     get: { isOn },
                     set: { newValue in
                         store.setToggle(id: id, isOn: newValue)
-                        if let action, !action.isEmpty {
-                            onAction(action)
+                        if let actionXT, actionXT != 0 {
+                            onAction(actionXT)
                         }
                     }
-                ))
+                )
+            )
+            .font(.subheadline)
+            .controlSize(.small)
 
-        case .slider(let id, let label, let value, let minVal, let maxVal, let action):
-            VStack(alignment: .leading, spacing: 4) {
+        case .slider(let id, let label, let value, let minVal, let maxVal, let actionXT):
+            VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(label)
+                        .font(.subheadline)
                     Spacer()
                     Text(String(format: "%.2f", value))
                         .font(.system(.caption, design: .monospaced))
@@ -1305,16 +1317,17 @@ private struct NodeView: View {
                         get: { value },
                         set: { newValue in
                             store.setSlider(id: id, value: newValue)
-                            if let action, !action.isEmpty {
-                                onAction(action)
+                            if let actionXT, actionXT != 0 {
+                                onAction(actionXT)
                             }
                         }
                     ),
                     in: minVal...max(minVal + 0.0001, maxVal)
                 )
+                .controlSize(.small)
             }
 
-        case .field(let id, let placeholder, let text, let action):
+        case .field(let id, let placeholder, let text, let actionXT):
             TextField(
                 placeholder,
                 text: Binding(
@@ -1322,33 +1335,35 @@ private struct NodeView: View {
                     set: { store.setFieldText(id: id, text: $0) }
                 )
             )
+            .font(.subheadline)
             .textFieldStyle(.roundedBorder)
+            .controlSize(.small)
             .onSubmit {
-                if let action, !action.isEmpty {
-                    onAction(action)
+                if let actionXT, actionXT != 0 {
+                    onAction(actionXT)
                 }
             }
 
         case .icon(_, let systemName):
             Image(systemName: systemName)
-                .font(.title2)
+                .font(.headline)
                 .foregroundColor(.accentColor)
 
         case .spacer:
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
         case .divider:
             Divider()
 
         case .vstack(_, let children):
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(children) { child in
                     NodeView(node: child, store: store, onAction: onAction)
                 }
             }
 
         case .hstack(_, let children):
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
                 ForEach(children) { child in
                     NodeView(node: child, store: store, onAction: onAction)
                 }
@@ -1425,7 +1440,7 @@ private struct NodeView: View {
                 .navigationTitle(title)
             }
 
-        case .colorPicker(let id, let label, let hex, let action):
+        case .colorPicker(let id, let label, let hex, let actionXT):
             ColorPicker(
                 label,
                 selection: Binding(
@@ -1433,10 +1448,11 @@ private struct NodeView: View {
                     set: { newColor in
                         let newHex = shmorthHexString(from: newColor)
                         store.setColorHex(id: id, hex: newHex)
-                        if let action, !action.isEmpty { onAction(action) }
+                        if let actionXT, actionXT != 0 { onAction(actionXT) }
                     }
                 )
             )
+            .font(.subheadline)
 
         case .gauge(_, let label, let value, let minVal, let maxVal):
             Gauge(value: value, in: minVal...max(minVal + 0.0001, maxVal)) {
@@ -1477,7 +1493,7 @@ private struct NodeView: View {
                 .padding(.top, 4)
             }
 
-        case .secureField(let id, let placeholder, let text, let action):
+        case .secureField(let id, let placeholder, let text, let actionXT):
             SecureField(
                 placeholder,
                 text: Binding(
@@ -1485,9 +1501,11 @@ private struct NodeView: View {
                     set: { store.setFieldText(id: id, text: $0) }
                 )
             )
+            .font(.subheadline)
             .textFieldStyle(.roundedBorder)
+            .controlSize(.small)
             .onSubmit {
-                if let action, !action.isEmpty { onAction(action) }
+                if let actionXT, actionXT != 0 { onAction(actionXT) }
             }
 
         case .textEditor(let id, let text):
@@ -1497,30 +1515,33 @@ private struct NodeView: View {
                     set: { store.setText(id: id, $0) }
                 )
             )
-            .frame(minHeight: 100)
+            .font(.subheadline)
+            .frame(minHeight: 88)
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
 
-        case .stepper(let id, let label, let value, let minVal, let maxVal, let action):
+        case .stepper(let id, let label, let value, let minVal, let maxVal, let actionXT):
             Stepper(
                 "\(label): \(value)",
                 value: Binding(
                     get: { value },
                     set: { newVal in
                         store.setStepperValue(id: id, value: newVal)
-                        if let action, !action.isEmpty { onAction(action) }
+                        if let actionXT, actionXT != 0 { onAction(actionXT) }
                     }
                 ),
                 in: minVal...max(minVal, maxVal)
             )
+            .font(.subheadline)
+            .controlSize(.small)
 
-        case .picker(let id, let label, let options, let selectedIndex, let action):
+        case .picker(let id, let label, let options, let selectedIndex, let actionXT):
             Picker(
                 label,
                 selection: Binding(
                     get: { selectedIndex },
                     set: { newIdx in
                         store.setPickerIndex(id: id, index: newIdx)
-                        if let action, !action.isEmpty { onAction(action) }
+                        if let actionXT, actionXT != 0 { onAction(actionXT) }
                     }
                 )
             ) {
@@ -1528,18 +1549,22 @@ private struct NodeView: View {
                     Text(options[idx]).tag(idx)
                 }
             }
+            .font(.subheadline)
+            .controlSize(.small)
 
-        case .datePicker(let id, let label, let timestamp, let action):
+        case .datePicker(let id, let label, let timestamp, let actionXT):
             DatePicker(
                 label,
                 selection: Binding(
                     get: { Date(timeIntervalSince1970: timestamp) },
                     set: { newDate in
                         store.setDatePicker(id: id, timestamp: newDate.timeIntervalSince1970)
-                        if let action, !action.isEmpty { onAction(action) }
+                        if let actionXT, actionXT != 0 { onAction(actionXT) }
                     }
                 )
             )
+            .font(.subheadline)
+            .controlSize(.small)
 
         case .progress(_, let label, let value, let total, let indeterminate):
             if indeterminate {
@@ -1576,7 +1601,7 @@ private struct NodeView: View {
 
 private struct ShmorthStyleModifier: ViewModifier {
     let style: ShmorthNodeStyle?
-    var onAction: (String) -> Void
+    var onAction: (Int64) -> Void
 
     func body(content: Content) -> some View {
         if let style {
@@ -1610,8 +1635,8 @@ private struct ShmorthStyleModifier: ViewModifier {
                 .scaleEffect(style.scale ?? 1)
                 .offset(x: style.offsetX, y: style.offsetY)
                 .onTapGesture {
-                    if let action = style.tapAction, !action.isEmpty {
-                        onAction(action)
+                    if let actionXT = style.tapActionXT, actionXT != 0 {
+                        onAction(actionXT)
                     }
                 }
         } else {

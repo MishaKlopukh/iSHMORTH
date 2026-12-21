@@ -7,7 +7,7 @@ Welcome to **Programming Shmorth & iSHMORTH**. This book is both a zero-to-hero 
 <div class="callout callout-tip" markdown="1">
 <div class="callout-title">Tip</div>
 
-**Reading Inside iSHMORTH:** Open the **Learn** button (graduation cap icon) in the top toolbar to read every chapter interactively, search across the entire book, tap **Run** or **Edit** on any code snippet, step through expressions word-by-word in **Stack Lab**, and practice with auto-graded **Challenges**.
+**Reading Inside iSHMORTH:** Click or tap the **Book & Lab** button (graduation cap icon) in the top toolbar to open the full-window Learning Center (a dedicated resizable multi-column window on iPadOS & Mac Catalyst, or a full-window reader on iPhone) where you can search across the entire book, tap **Run** or **Edit** on any code snippet, step through expressions word-by-word in **Stack Lab**, and practice with auto-graded **Challenges**.
 
 </div>
 
@@ -24,7 +24,7 @@ Depending on your background, choose the reading path that fits your goals:
 | **Forth / Postfix Veteran** | Skim **Chapters 3–4** for Shmorth's C-string ring buffer, bit-cast 64-bit floats, and dynamic search-order stack; then dive into **Chapters 5–11**. |
 | **iOS App Creator** | Read **Chapters 1–3** for stack fluency, **Chapter 5** for the IDE & Home Screen app launcher, and **Chapters 6–9** to build multi-screen SwiftUI, SQLite, sensor, and Objective-C powered apps. |
 | **Systems / Compiler / VM Engineer** | Jump to **Chapters 10–11** for indirect-threaded code, zero-boilerplate Mach-O/ELF linker sections, the `shmucc` native object compiler, and the C11 / Swift 6 FFI bridges. |
-| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **569 words** across **45 vocabularies**. |
+| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **570 words** across **45 vocabularies**. |
 
 ---
 
@@ -38,7 +38,7 @@ Depending on your background, choose the reading path that fits your goals:
 3. **Chapter 3: Memory, Strings, Floating-Point & Files**
    - Variables, constants, cell & byte addressing (`@`, `!`, `+!`, `C@`, `C!`), the dictionary heap (`HERE`, `ALLOT`, `,`) vs `ARRAY` (`ALLOC`/`FREE`) vs bounds-checked `BLOCK` (`BLK@`/`BLK!`), C strings & ring-buffer lifetimes (`STRING`), bit-cast IEEE-754 doubles (`FLOAT`), and multi-file workspaces (`FILEIO` & `INCLUDE`).
 4. **Chapter 4: Custom Defining Words, Metaprogramming, Vocabularies & Idioms**
-   - `CREATE` and `DOES>`, execution tokens (`'`, `[']`, `EXECUTE`), immediate words & compile-time execution (`[`, `]`, `IMMEDIATE`, `LITERAL`, `COMPILE`), dictionary reflection (`LATEST`, `>BODY`, `>NAME`, `>DOC`, `>FLAGS`), dynamic vocabularies (`VOCABULARY`, `ALSO`, `PREVIOUS`, `ONLY`, `DEFINITIONS`, `ORDER`), and production Shmorth idioms.
+   - `CREATE` and `DOES>`, execution tokens & anonymous definitions (`'`, `[']`, `:NONAME`, `EXECUTE`), immediate words & compile-time execution (`[`, `]`, `IMMEDIATE`, `LITERAL`, `COMPILE`), dictionary reflection (`LATEST`, `>BODY`, `>NAME`, `>DOC`, `>FLAGS`), dynamic vocabularies (`VOCABULARY`, `ALSO`, `PREVIOUS`, `ONLY`, `DEFINITIONS`, `ORDER`), and production Shmorth idioms.
 
 ### Part II — The iSHMORTH IDE, Editor, Debugging & Apple Ecosystem
 5. **Chapter 5: Mastering the iSHMORTH IDE, Editor, Inspector & Debugger**
@@ -62,7 +62,7 @@ Depending on your background, choose the reading path that fits your goals:
 
 ### Part V — Complete Low-Level Word & API Reference Encyclopedia
 12. **Chapter 12: Word Reference — Core (`FORTH`) & Standard C/Shmorth Modules**
-    - Complete low-level dictionary entries for `FORTH` (129 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
+    - Complete low-level dictionary entries for `FORTH` (130 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
 13. **Chapter 13: Word Reference — `UI`, `CANVAS`, `CHART`, `MAP` & `WEB`**
     - Complete low-level dictionary entries for all 73 `UI` words, 10 `CANVAS` words, 6 `CHART` words, 6 `MAP` words, and 7 `WEB` words, plus color & shape specifications.
 14. **Chapter 14: Word Reference — iOS System, Storage, Sensors, Hardware & `OBJC`**
@@ -79,8 +79,8 @@ Depending on your background, choose the reading path that fits your goals:
   - `flag`: Boolean cell (`-1` = canonical true, `0` = false; any non-zero cell tests as truthy)
   - `r`, `f`, `fval`, `fsec`, `fx`, `fy`: 64-bit IEEE-754 floating-point `double` (`real`) stored bit-cast in a cell
   - `addr`, `ptr`, `buf`, `dst`, `src`: Raw memory address stored as a 64-bit cell
-  - `cstr`, `key`, `val`, `url`, `action`: Pointer to a NUL-terminated UTF-8 C string (produced by `S" ..."` or bridge getters)
-  - `xt`: Execution token — a direct pointer to a dictionary `struct word` (produced by `'` or `[']`)
+  - `cstr`, `key`, `val`, `url`: Pointer to a NUL-terminated UTF-8 C string (produced by `S" ..."` or bridge getters)
+  - `xt`: Execution token — a direct pointer to a dictionary `struct word` (produced by `' WORD`, `['] WORD`, or `:NONAME ... ;`; pass `0` for no callback / clear)
   - `id`: Integer node identifier (`1`, `2`, ...) returned by `UI` control constructors
   - `handle`: Retained Objective-C object identifier (`1`, `2`, ..., or `0` for `nil`) managed by `OBJC`
   - `"name"` / `"ccc<quote>"`: Parse-time input consumed directly from the source stream rather than popped from the data stack!
@@ -391,7 +391,7 @@ Look closely at what just happened:
 
 1. **`:` switches the VM into Compile Mode (`STATE` = `1`).** Instead of executing `DUP` and `*` right away, Shmorth appends pointers to `DUP` and `*` onto the dictionary heap.
 2. **`;` is an *Immediate* word (`F_IMM`).** Even though the VM is compiling, `;` runs immediately: it writes a `NULL` terminator cell, unhides your new word, and switches `STATE` back to `0` (Interpret Mode).
-3. **First-Class Documentation (`DOC"` and `HELP`):** Every word struct in Shmorth has a built-in `doc` pointer! Attaching `DOC" ( before -- after ) Summary"` immediately after `;` makes your word searchable in **HELP** *and* inside iSHMORTH's interactive **Dictionary** and **Autocomplete Bar** with a highlighted stack-effect badge!
+3. **First-Class Documentation (`DOC"` and `HELP`):** Every word struct in Shmorth has a built-in `doc` pointer! Attaching `DOC" ( before -- after ) Summary"` immediately after `;` makes your word searchable in **HELP** *and* inside iSHMORTH's interactive **Dictionary** and **Autocomplete Bar** with a highlighted stack-effect badge! *(Tip: When you need a short one-off callback function without adding a name to the dictionary, Shmorth also provides `:NONAME ... ;` — covered in Chapter 4!)*
 
 ### Redefining Words & Hidden Shadowing (`F_HIDDEN`)
 
@@ -1104,12 +1104,13 @@ PREVIOUS
 
 ---
 
-## 4.2 Execution Tokens (`'`, `[']`, `EXECUTE`, `FIND`) & `EVALUATE`
+## 4.2 Execution Tokens (`'`, `[']`, `:NONAME`, `EXECUTE`, `FIND`) & `EVALUATE`
 
-In Shmorth, functions are first-class values! An **execution token (`xt`)** is simply the 64-bit memory pointer to a word's `struct word` dictionary entry:
+In Shmorth, functions are first-class values! An **execution token (`xt`)** is simply the 64-bit memory pointer to a word's `struct word` entry — and every callback in iSHMORTH (`UI` buttons/controls, `TIMER`s, `NET` requests, `LIFECYCLE` hooks, pickers, and `OBJC` blocks) takes an `xt` directly (`0` means no callback):
 
 - `' name` (*"tick"*, used in **Interpret Mode**): Parses `name` and pushes its `xt` (`ERR_UNDEF` if not found).
 - `['] name` (*"bracket-tick"*, immediate — used **inside `: ... ;`**): Resolves `name` at compile time and compiles its `xt` as a literal!
+- `:NONAME ( -- xt )`: Starts an **anonymous colon definition** without parsing a name or linking into the current vocabulary! It pushes the new anonymous word's `xt` onto the Data Stack and enters compile state (`STATE = 1`) until `;` finishes compiling its body.
 - `EXECUTE ( xt -- )`: Pops an `xt` and runs it (`0` is safely ignored as a no-op).
 - `FIND ( cstr -- xt 1 | xt -1 | cstr 0 )`: Dynamically looks up a C string at runtime! Returns `( xt 1 )` if immediate, `( xt -1 )` if normal, or `( cstr 0 )` if undefined.
 - `EVALUATE ( cstr -- )`: Invokes the full Shmorth interpreter/compiler on any C string at runtime!
@@ -1122,6 +1123,9 @@ In Shmorth, functions are first-class values! An **execution token (`xt`)** is s
 
 5 ' DOUBLE APPLY-TWICE . CR    \ 20
 5 ' TRIPLE APPLY-TWICE . CR    \ 45
+
+\ Anonymous lambda via :NONAME (pushes its xt right onto the stack!)
+10 :NONAME 3 * 1+ ; EXECUTE . CR   \ 31
 
 \ Dispatch table built with CREATE and '
 ALSO ARRAY
@@ -1314,6 +1318,13 @@ Every `UI` control word (`TEXT`, `HEADER`, `BUTTON`, `FIELD`, `SLIDER`, `STEPPER
 
 Every callback word (`: ON-TAP ( -- ) ... ;`) should have net stack effect `( -- )` — leaving zero stray items behind! During development, check the Console's `<N>` badge after clicking your UI buttons; if `<N>` grows on every tap (`<1>`, `<2>`, `<3>`), a missing `DROP` (for example after `S!`, `S+`, `EXEC`, `OPEN`, or `BUTTON`) is leaking a cell per click.
 
+### Idiom 4: Passing Execution Tokens (`'`, `[']`, `:NONAME`, and `0`) to Callbacks
+
+All callbacks in `UI`, `TIMER`, `NET`, `LIFECYCLE`, `DOCPICKER`, `PHOTOS`, `CAMERA`, and `OBJC` accept type-checked **execution tokens (`xt`)** rather than fragile code strings:
+- **At top level (Interpret Mode):** Use `' HANDLER` (e.g. `S" Save" ' ON-SAVE BUTTON DROP`) or an inline anonymous definition (`S" +1" :NONAME 1 count +! ; BUTTON DROP`).
+- **Inside a `: ... ;` colon definition (Compile Mode):** Always use **`['] HANDLER`** (compile-time bracket-tick, e.g. `: START-POLL 1 S>F ['] POLL EVERY timer-id ! ;`)! Using bare `'` inside `: ... ;` would execute `' `'s runtime parser when `START-POLL` is called instead of resolving `POLL` at compile time.
+- **Optional / Clearing Callbacks:** Pass **`0`** whenever a control or hook doesn't need a callback (e.g. `S" Qty" 0 10 1 0 STEPPER`, `my-id 0 TAP-ACTION`, or `0 ON-FOREGROUND`).
+
 ---
 
 # Chapter 5: Mastering the iSHMORTH IDE, Editor, Inspector & Debugger
@@ -1347,7 +1358,7 @@ When your workspace is empty on first launch, iSHMORTH automatically copies 11 b
 
 ### The File Explorer Sidebar & Tab Bar
 
-- **Toggle Sidebar:** Tap the left sidebar icon (`sidebar.left`) at the left edge of the tab bar to show or hide the **EXPLORER** tree (especially handy on iPhone portrait screens).
+- **Responsive Sidebar & Compact Overlay Drawer:** Tap the left sidebar icon (`sidebar.left`) at the left edge of the tab bar to show or hide the **EXPLORER** tree. On regular-width iPad and Mac windows, Explorer sits alongside the editor as a split column; on compact iPhone screens, Explorer starts closed so your code editor gets 100% horizontal width and slides over as a tap-to-dismiss drawer that auto-closes as soon as you pick a file.
 - **Explorer Toolbar:**
   - **New File (`doc.badge.plus`):** Creates a new `.sth` file (automatically appending `.sth` and de-duplicating names if needed) and opens it in a tab.
   - **New Folder (`folder.badge.plus`):** Creates subfolders (e.g., `lib/`, `screens/`) for multi-file `INCLUDE` projects.
@@ -1368,7 +1379,7 @@ Unlike static regex highlighters, `ShmorthHighlighter` queries the **live VM dic
 
 | Syntax Element | Highlight Style | Examples |
 | --- | --- | --- |
-| **Core Keywords & Structure** | Bold **Purple** | `:`, `;`, `IF`, `ELSE`, `THEN`, `BEGIN`, `UNTIL`, `WHILE`, `REPEAT`, `DO`, `?DO`, `LOOP`, `+LOOP`, `I`, `J`, `LEAVE`, `EXIT`, `IMMEDIATE`, `CREATE`, `DOES>`, `VARIABLE`, `CONSTANT`, `VOCABULARY`, `DEFINITIONS`, `ONLY`, `ALSO`, `PREVIOUS`, `ABORT`, `QUIT`, `EVALUATE` |
+| **Core Keywords & Structure** | Bold **Purple** | `:`, `:NONAME`, `;`, `IF`, `ELSE`, `THEN`, `BEGIN`, `UNTIL`, `WHILE`, `REPEAT`, `DO`, `?DO`, `LOOP`, `+LOOP`, `I`, `J`, `LEAVE`, `EXIT`, `IMMEDIATE`, `CREATE`, `DOES>`, `VARIABLE`, `CONSTANT`, `VOCABULARY`, `DEFINITIONS`, `ONLY`, `ALSO`, `PREVIOUS`, `ABORT`, `QUIT`, `EVALUATE` |
 | **New Definition Name** | Bold **Pink** | Token immediately following `:` (e.g., `: REFRESH-UI`) |
 | **String Openers & Body** | **Purple** opener + **Green** text | `S" ..."`, `." ..."`, `ABORT" ..."`, `DOC" ..."` |
 | **Numeric Literals** | **Orange** | Signed integers (`42`, `-7`), floats, and hex (`0xFF`, `-0x10`) |
@@ -1383,10 +1394,10 @@ Unlike static regex highlighters, `ShmorthHighlighter` queries the **live VM dic
 </div>
 
 
-### Live Autocomplete & Inline "Shmorth Doc" Lookup
+### Live Autocomplete & Direct "Shmorth Doc" Word Lookup
 
-- **Autocomplete Bar:** As you type any prefix in the editor, a horizontal bar appears above the status bar showing up to 12 matching words (exact prefix matches first, followed by substring matches). Each pill displays the **word name**, its **stack effect `( before -- after )`**, and its **vocabulary**. Tap a pill to complete the token in place.
-- **Inline Selection Lookup ("Shmorth Doc"):** Highlight/select any word in the editor to open the native iOS/macOS text selection menu and tap **Shmorth Doc** (`book` icon) — iSHMORTH opens the **Dictionary** filtered straight to that word!
+- **Autocomplete Bar:** As you type any prefix in the editor, a compact horizontal bar appears above the status bar showing up to 12 matching words (exact prefix matches first, followed by substring matches). Each pill displays the **word name**, its **stack effect `( before -- after )`**, and its **vocabulary**. Tap a pill to complete the token in place, or long-press / right-click any pill to inspect its Dictionary card!
+- **Direct Context-Menu Lookup ("Shmorth Doc: `<WORD>`"):** Select any word—or simply place the cursor on (or right-click) a word token—in the editor to open the native iOS/macOS edit menu and tap **Shmorth Doc: `<WORD>`**. iSHMORTH opens the **Dictionary** directly to that word's visual stack-effect teaching card (automatically preferring the active search-order vocabulary match when homonyms like `CLEAR` exist across vocabularies!).
 
 ### Find & Replace Bar
 
@@ -1437,17 +1448,20 @@ Inside the expanded Console:
 
 ---
 
-## 5.5 Built-In Learning Center & Dictionary
+## 5.5 Full-Window Learning Center (`Book & Lab`) & Dictionary
 
-- **Learn (`graduationcap` toolbar button):** Opens the 4-tab Learning Center:
-  1. **Book:** Full multi-part reader for this entire book with global search, chapter outline menu, formatted Markdown tables & callouts, and one-tap **Run**, **Step**, **Edit**, and **Copy** actions on every Shmorth code block.
-  2. **Tutorials:** Concise quick-start guided lessons (`01` through `09`) with **Run All in Console** and **Open All in Editor**.
-  3. **Stack Lab:** Interactive word-by-word visual execution stepper — step forward, step backward, or auto-play any expression while watching Data Stack cards, hex/float bit patterns, active search order, and word docstrings update at every token!
-  4. **Challenges:** 12 auto-graded hands-on coding exercises taking you from RPN basics to `CREATE`/`DOES>`, `FLOAT`, and `VOCABULARY`.
+- **Book & Lab (`graduationcap` toolbar button):** Opens the 4-tab Learning Center in a **full window** (never a cramped modal card!):
+  - **On iPadOS (Stage Manager / Split View) & Mac Catalyst:** Launches a dedicated resizable `Shmorth Book & Lab` window with a toggleable two-column split sidebar (Chapters / Tutorials on the left, wide full-height reader on the right) so you can keep the Book open right beside your IDE editor!
+  - **On iPhone:** Transitions cleanly into a full-window reader (tap **IDE** in the top-right corner—or tap **Run** / **Edit** on any code snippet—to jump straight back to the workspace).
+  - **Four Integrated Tabs:**
+    1. **Book:** Full multi-part reader for this entire book with global search across all 14 chapters & 570 words, chapter section outlines, formatted Markdown tables & callouts, and one-tap **Run**, **Step**, **Edit**, and **Copy** actions on every Shmorth code block.
+    2. **Tutorials:** Concise quick-start guided lessons (`01` through `09`) with **Run All** and **Open All in Editor**.
+    3. **Stack Lab:** Interactive word-by-word visual execution stepper — step forward, step backward, or auto-play any expression while watching Data Stack cards, hex/float bit patterns, active search order, and word docstrings update at every token!
+    4. **Challenges:** 12 auto-graded hands-on coding exercises taking you from RPN basics to `CREATE`/`DOES>`, `FLOAT`, and `VOCABULARY`.
 - **Dictionary (`book` toolbar button):** Live searchable browser of every vocabulary and word currently registered in the VM:
   - Filter by vocabulary pill (`ALL`, `USER`, `FORTH`, `UI`, `FLOAT`, ...) or search by word name, stack effect, or description.
   - Active search-order vocabularies show their priority badge (`#1`, `#2`, ...).
-  - Tap `+` to insert a word directly into the active Editor (or Console when full-screen), or tap a row to inspect its **Visual Stack Effect Diagram**, type legend, smart `ALSO <VOCAB>` helper, and direct Book Reference link!
+  - Tap `+` to insert a word directly into the active Editor (or Console when full-screen), or tap a row to inspect its **Visual Stack Effect Diagram**, type legend, smart `ALSO <VOCAB>` helper, and **Book Chapter** button (which opens the full-window Book scrolled straight to that word's reference section!).
 
 ---
 
@@ -1540,7 +1554,7 @@ Every `UI` app follows a simple four-part lifecycle:
 2. **Construct Containers & Controls:**
    - **Container openers** (`VSTACK`, `HSTACK`, `ZSTACK`, `SCROLL`, `HSCROLL`, `FORM`, `LIST`, `TABVIEW`, `SECTION`, `DISCLOSURE`, `MENU`, `NAV-LINK`) push a new container frame onto an internal container stack. Every widget created afterward becomes a child of that container until **`END`** pops and closes it!
    - **Control constructors** (`HEADER`, `TEXT`, `BUTTON`, `FIELD`, `TOGGLE`, `SLIDER`, `STEPPER`, `PICKER`, ...) append a node to the currently open container (or root view if none is open) and **push that node's unique `Int64` `id` (`1`, `2`, `3`, ...) onto the Data Stack**.
-3. **Wire Reactive Callbacks (`action` strings):** Interactive controls accept a Shmorth code string (typically the name of a handler word like `S" ON-SAVE"`). Whenever the user taps a button, slides a slider, flips a toggle, or submits a text field, iSHMORTH evaluates that Shmorth string on the main thread!
+3. **Wire Reactive Callbacks (`xt` execution tokens):** Interactive controls accept an **execution token (`xt`)** — obtained via `' HANDLER` at top level, `['] HANDLER` inside `: ... ;`, or `:NONAME ... ;` inline (`0` for no callback). Whenever the user taps a button, slides a slider, flips a toggle, or submits a text field, iSHMORTH executes that `xt` directly on the main thread with zero runtime parsing overhead!
 4. **Present (`SHOW`):** `SHOW` opens the SwiftUI Canvas sheet (note: when launched via **Launch in App Window** or a Home Screen `ishmorth://run?file=...` shortcut, your UI is already full-screen!).
 
 Let's see the entire reactive loop in a clean 26-line counter app (note that scratch buffers like `fmt-buf` are always allocated once at top level outside colon definitions so `HERE` never grows on button taps):
@@ -1568,9 +1582,9 @@ VSTACK
     S" Count: 0" TEXT DUP lbl-id !
         28 S>F SET-FONT-SIZE
     HSTACK
-        S" -1"    S" DEC-COUNT" BUTTON DROP
-        S" Reset" S" RST-COUNT" BUTTON DROP
-        S" +1"    S" INC-COUNT" BUTTON DROP
+        S" -1"    ' DEC-COUNT BUTTON DROP
+        S" Reset" ' RST-COUNT BUTTON DROP
+        S" +1"    ' INC-COUNT BUTTON DROP
     END
 END
 
@@ -1623,8 +1637,8 @@ TABVIEW
             S" Home" HEADER DROP
             SPACER
             S" Actions" MENU
-                S" Light Haptic"   S" LIGHT"   BUTTON DROP
-                S" Success Haptic" S" SUCCESS" BUTTON DROP
+                S" Light Haptic"   ' LIGHT   BUTTON DROP
+                S" Success Haptic" ' SUCCESS BUTTON DROP
             END
         END
         DIVIDER
@@ -1654,8 +1668,8 @@ Every control constructor below **pushes its `id` (`Int64`)** onto the Data Stac
 
 ### Display & Media Views
 
-- `HEADER ( cstr -- id )`: Bold `.title2` heading label.
-- `TEXT ( cstr -- id )`: Standard `.body` text label (wraps multi-line strings containing `\n` automatically!).
+- `HEADER ( cstr -- id )`: Bold `.headline` heading label (sized cleanly for both compact iPhone and wide iPad/Mac layouts).
+- `TEXT ( cstr -- id )`: Standard `.subheadline` text label (wraps multi-line strings containing `\n` automatically!).
 - `LABEL ( title sf-symbol -- id )`: Paired text + SF Symbol (`SwiftUI.Label`, e.g., `S" Wi-Fi" S" wifi" LABEL`).
 - `ICON ( sf-symbol -- id )`: Standalone SF Symbol icon (`S" bolt.fill" ICON`).
 - `SHAPE ( kind fw fh color -- id )`: Filled vector shape (`kind` is `"rect"`, `"round"`/`"rounded"`, `"circle"`, `"capsule"`, or `"ellipse"`). Pass `0 S>F` for width or height to let it flex!
@@ -1667,18 +1681,18 @@ Every control constructor below **pushes its `id` (`Int64`)** onto the Data Stac
 
 ### Interactive Input Controls
 
-| Control Word | Stack Effect | How Callback & State Reading Work |
+| Control Word | Stack Effect | How `xt` Callback & State Reading Work |
 | --- | --- | --- |
-| `BUTTON` | `( label action -- id )` | Evaluates `action` on tap |
-| `TOGGLE` | `( label flag -- id )` | Initial state `-1`/`0`. Attach callback with `TOGGLE-ACTION ( id action -- )`. Read/write with `GET-FLAG` / `SET-FLAG`. |
-| `SLIDER` | `( label fmin fmax fval -- id )` | Shows live value badge. Attach callback with `SLIDER-ACTION ( id action -- )`. Read/write with `GET-VAL` / `SET-VAL`. |
-| `FIELD` | `( placeholder -- id )` | Single-line rounded text field. Attach submit callback with `FIELD-ACTION ( id action -- )`. Read/write with `GET-TEXT` / `SET-TEXT`. |
+| `BUTTON` | `( label xt -- id )` | Compact `.borderedProminent` button executing `xt` on tap (`' WORD`, `['] WORD`, or `:NONAME ... ;`; `0` = no-op). |
+| `TOGGLE` | `( label flag -- id )` | Initial state `-1`/`0`. Attach callback with `TOGGLE-ACTION ( id xt -- )`. Read/write with `GET-FLAG` / `SET-FLAG`. |
+| `SLIDER` | `( label fmin fmax fval -- id )` | Shows live value badge. Attach callback with `SLIDER-ACTION ( id xt -- )`. Read/write with `GET-VAL` / `SET-VAL`. |
+| `FIELD` | `( placeholder -- id )` | Single-line rounded text field. Attach submit callback with `FIELD-ACTION ( id xt -- )`. Read/write with `GET-TEXT` / `SET-TEXT`. |
 | `SECURE-FIELD` | `( placeholder -- id )` | Masked password input. Attach submit callback with `FIELD-ACTION`. Read/write with `GET-TEXT` / `SET-TEXT`. |
-| `TEXT-EDITOR` | `( initialText -- id )` | Multi-line scrollable text editor (`minHeight: 100`). Read/write with `GET-TEXT` / `SET-TEXT`. |
-| `STEPPER` | `( label min max val action -- id )` | Integer `+`/`-` stepper (`action` can be `S" "` for none). Read/write with `GET-INT` / `SET-INT`. |
-| `PICKER` | `( label csvOptions idx action -- id )` | Comma-separated options (e.g. `S" Low,Medium,High"`), 0-based `idx`. Read/write selected index with `GET-INT` / `SET-INT`. |
-| `DATE-PICKER` | `( label action -- id )` | Native calendar/time picker. Read/write Unix epoch seconds (`double`) with `GET-DATE` / `SET-DATE`. |
-| `COLOR-PICKER` | `( label hex action -- id )` | System color wheel! Read selected `#RRGGBB` string with `GET-COLOR ( id -- hex )`. |
+| `TEXT-EDITOR` | `( initialText -- id )` | Multi-line scrollable text editor (`minHeight: 88`). Read/write with `GET-TEXT` / `SET-TEXT`. |
+| `STEPPER` | `( label min max val xt -- id )` | Integer `+`/`-` stepper (`xt` can be `0` for none). Read/write with `GET-INT` / `SET-INT`. |
+| `PICKER` | `( label csvOptions idx xt -- id )` | Comma-separated options (e.g. `S" Low,Medium,High"`), 0-based `idx`, callback `xt` (`0` for none). Read/write selected index with `GET-INT` / `SET-INT`. |
+| `DATE-PICKER` | `( label xt -- id )` | Native calendar/time picker (`xt` or `0`). Read/write Unix epoch seconds (`double`) with `GET-DATE` / `SET-DATE`. |
+| `COLOR-PICKER` | `( label hex xt -- id )` | System color wheel (`xt` or `0`)! Read selected `#RRGGBB` string with `GET-COLOR ( id -- hex )`. |
 
 Plus modal alerts (pushes nothing):
 - `ALERT ( title message -- )`: Presents a native SwiftUI `.alert` dialog over the Canvas with an **OK** button.
@@ -1721,7 +1735,7 @@ Anywhere a `UI` or `CANVAS` word asks for a `color` string, you can pass either:
 5. **Visibility & Interactivity:** `SET-OPACITY ( id falpha -- )`, `SET-HIDDEN ( id flag -- )`, `SET-DISABLED ( id flag -- )`
 6. **Border & Drop Shadow:** `SET-BORDER ( id color fwidth -- )` and `SET-SHADOW ( id color fradius fx fy -- )`
 7. **2D Transforms:** `SET-ROTATE ( id fdegrees -- )`, `SET-SCALE ( id fscale -- )`, `SET-OFFSET ( id fx fy -- )`
-8. **Custom Tap Gesture:** `TAP-ACTION ( id action -- )` (makes *any* text, icon, shape, or image tappable!)
+8. **Custom Tap Gesture:** `TAP-ACTION ( id xt -- )` (makes *any* text, icon, shape, or image tappable; pass `0` to clear!)
 
 ```forth
 ALSO STRING ALSO FLOAT ALSO HAPTIC ALSO UI
@@ -1738,7 +1752,7 @@ S" Tap This Badge!" TEXT
     DUP 14 S>F SET-RADIUS
     DUP S" #818CF8" 2 S>F SET-BORDER
     DUP S" black" 8 S>F 0 S>F 4 S>F SET-SHADOW
-    S" MEDIUM  S\" Tapped!\" S\" Custom TAP-ACTION works on any node.\" ALERT" TAP-ACTION
+    :NONAME MEDIUM  S" Tapped!" S" Custom TAP-ACTION works on any node." ALERT ; TAP-ACTION
 
 SHOW
 ```
@@ -1940,7 +1954,7 @@ PREVIOUS PREVIOUS
 
 On iOS, always prefer `NET`'s asynchronous `URLSession` words (`GET`, `POST`, `PUT`, `DELETE`, `SET-HEADER`, `CLEAR-HEADERS`, `STATUS`, `BODY`, `ERROR`) for web APIs:
 1. They support full **TLS / HTTPS**, HTTP/2, system proxies, and custom headers (`SET-HEADER`) automatically.
-2. They run **non-blockingly** in the background and invoke your Shmorth `callbackAction` string on `@MainActor` when the response arrives, keeping your SwiftUI interface silky-smooth!
+2. They run **non-blockingly** in the background and execute your Shmorth callback `xt` (`0` for none) on `@MainActor` when the response arrives, keeping your SwiftUI interface silky-smooth!
 3. If you send a non-empty `POST` or `PUT` body without setting a `Content-Type` header, `ShmorthNetManager` defaults `Content-Type` to `application/json` automatically.
 
 ```forth
@@ -1954,7 +1968,7 @@ ALSO STRING ALSO NET
     THEN ;
 
 S" User-Agent" S" iSHMORTH/1.0" SET-HEADER
-S" https://api.github.com/zen" S" ON-ZEN" GET
+S" https://api.github.com/zen" ' ON-ZEN GET
 
 PREVIOUS PREVIOUS
 ```
@@ -1983,8 +1997,8 @@ Because `NET` merges C's `shm_net` with Swift's `ShmorthNetManager`, the `NET` v
 
 Like `NET`, iSHMORTH's `TIMER` vocabulary combines **two** sets of timing tools:
 1. **Non-Blocking Main-Thread RunLoop Timers (Use These in UI Apps!):**
-   - `AFTER ( fsec action -- id )`: Evaluates `action` once after `fsec` seconds.
-   - `EVERY ( fsec action -- id )`: Evaluates `action` repeatedly every `fsec` seconds (great for clocks, games, and live sensor polling!).
+   - `AFTER ( fsec xt -- id )`: Executes `xt` once after `fsec` seconds.
+   - `EVERY ( fsec xt -- id )`: Executes `xt` repeatedly every `fsec` seconds (great for clocks, games, and live sensor polling!).
    - `CANCEL ( id -- )`, `CANCEL-ALL ( -- )`, `COUNT ( -- n )`.
 2. **Low-Level Monotonic Clock & Blocking Sleeps (C `shm_time`):**
    - `NOW-NS ( -- ns )`: Monotonic nanosecond clock (`CLOCK_MONOTONIC`) — ideal for benchmarking Shmorth algorithms!
@@ -2019,7 +2033,7 @@ Look at `threads.c` and `async.c`: each background thread creates a **fresh chil
 
 - **`DEVICE`:** Read hardware & screen telemetry (`NAME`, `MODEL`, `OS-NAME`, `OS-VERSION`, `UUID`, `BATTERY`, `BATTERY-STATE`, `LOW-POWER?`, `CPUS`, `MEMORY`, `SCREEN-W`, `SCREEN-H`, `SCREEN-SCALE`).
 - **`APP`:** Inspect bundle metadata (`BUNDLE-ID`, `VERSION`, `BUILD`) and keep the screen awake during dashboards or workouts (`0 IDLE-TIMER` disables auto-lock; `-1 IDLE-TIMER` re-enables auto-lock).
-- **`LIFECYCLE`:** Hook app state transitions (`ON-FOREGROUND`, `ON-BACKGROUND`, `ON-OPEN-URL`, `LAST-URL`, `CLEAR`). Save dirty state in `ON-BACKGROUND` and handle custom deep links (`ishmorth://...`) in `ON-OPEN-URL`!
+- **`LIFECYCLE`:** Hook app state transitions (`ON-FOREGROUND`, `ON-BACKGROUND`, `ON-OPEN-URL` — each taking an `xt` or `0` to clear — plus `LAST-URL` and `CLEAR`). Save dirty state in `ON-BACKGROUND` and handle custom deep links (`ishmorth://...`) in `ON-OPEN-URL`!
 - **`HAPTIC`:** Tactile Taptic Engine feedback (`LIGHT`, `MEDIUM`, `HEAVY`, `SOFT`, `RIGID`, `SUCCESS`, `WARNING`, `ERROR`, `SELECT`). Adding `LIGHT` to steppers and `SUCCESS`/`WARNING` to form saves makes Shmorth apps feel unmistakably native!
 - **`PASTEBOARD` & `SHARE` & `URL`:** Read/write the clipboard (`GET`, `SET`, `HAS-STR?`, `CLEAR`), pop up the native iOS AirDrop/Messages share sheet (`SHARE`: `TEXT`, `URL`), or open external apps/schemes (`URL`: `OPEN`, `CAN-OPEN?`).
 - **`AUTH`:** Check Face ID / Touch ID / Optic ID availability (`CAN-EVAL?`, `BIOMETRY-TYPE`: `0`=none, `1`=TouchID, `2`=FaceID, `3`=OpticID).
@@ -2038,10 +2052,10 @@ Every hardware and personal-data bridge in iSHMORTH has its corresponding privac
 | **`AUDIO`** | `AVFoundation` | Record mic to AAC `.m4a` (`S" memo.m4a" REC-START DROP` … `REC-STOP`), then play (`S" memo.m4a" PLAY-FILE DROP`, `PAUSE`, `RESUME`, `STOP`, `SET-VOL`, `DURATION`, `POSITION`) |
 | **`SPEECH`** | `AVSpeechSynthesizer` | Text-to-speech (`S" Task complete" SAY`, `SPEAKING?`, `STOP`) |
 | **`STT`** | `Speech` + `AVAudioEngine` | Live microphone dictation: `AUTH` → `START DROP` → poll `TEXT` and `LISTENING?` → `STOP` |
-| **`CAMERA`** | `AVCaptureSession` | Opens live QR / EAN-13 / EAN-8 / Code128 scanner sheet (`S" ON-SCAN" SCAN`); read `LAST-CODE` inside `ON-SCAN`! |
+| **`CAMERA`** | `AVCaptureSession` | Opens live QR / EAN-13 / EAN-8 / Code128 scanner sheet (`' ON-SCAN SCAN`); read `LAST-CODE` inside `ON-SCAN`! |
 | **`BLE`** | `CoreBluetooth` | `START` → inspect `POWERED-ON?`, `COUNT`, and newline-separated `DEVICES` → `STOP` |
-| **`PHOTOS`** | `PhotosUI` (`PHPicker`) | `S" ON-PHOTO" PICK` → writes chosen image to temp `.jpg` and runs `ON-PHOTO`, where `LAST-PATH` returns the local file path! |
-| **`DOCPICKER`** | `UIDocumentPicker` | `S" ON-DOC" OPEN` → copies picked file and runs `ON-DOC`, where `LAST-PATH` returns the file path (ready for `FILEIO`!) |
+| **`PHOTOS`** | `PhotosUI` (`PHPicker`) | `' ON-PHOTO PICK` → writes chosen image to temp `.jpg` and executes `ON-PHOTO`, where `LAST-PATH` returns the local file path! |
+| **`DOCPICKER`** | `UIDocumentPicker` | `' ON-DOC OPEN` → copies picked file and executes `ON-DOC`, where `LAST-PATH` returns the file path (ready for `FILEIO`!) |
 | **`EVENTKIT`** | `EventKit` | `AUTH` → `EVENT-COUNT`, `REMINDER-ADD`, or `EVENT-ADD ( title fstartTs fdurationMin -- flag )` |
 | **`CONTACTS`** | `Contacts` | `AUTH` → `COUNT` or `S" Alex" SEARCH` (returns `Full Name\tPhone` lines!) |
 
@@ -2106,7 +2120,7 @@ dict S" author" DICT-GET NS->STR TYPE CR     \ Ada Lovelace
 dict S" year"   DICT-GET NS->INT . CR        \ 1815
 
 \ 2. Objective-C Block Trampoline (() -> Void)
-S" .\" Hello from an Objective-C @convention(block)!\" CR" MAKE-BLOCK0 CONSTANT blk
+:NONAME ." Hello from an Objective-C @convention(block)!" CR ; MAKE-BLOCK0 CONSTANT blk
 blk CALL-BLOCK0
 
 CLEAR   \ releases dict, name-ns, year-ns, blk in one shot!
@@ -2191,15 +2205,15 @@ S" Quick Split" TITLE
 VSTACK
     S" Bill & Tip Splitter" HEADER DROP
     S" Enter bill (e.g. 64.50)" FIELD DUP bill-id !
-        S" REFRESH-BILL" FIELD-ACTION
+        ' REFRESH-BILL FIELD-ACTION
     S" Tip %" 0 S>F 35 S>F 18 S>F SLIDER DUP tip-id !
-        S" REFRESH-BILL" SLIDER-ACTION
+        ' REFRESH-BILL SLIDER-ACTION
     S" People" 1 S>F 10 S>F 2 S>F SLIDER DUP split-id !
-        S" REFRESH-BILL" SLIDER-ACTION
+        ' REFRESH-BILL SLIDER-ACTION
     DIVIDER
     S" Each Person Pays: $0.00" HEADER DUP summary-id !
         S" accent" SET-FG
-    S" Reset Defaults" S" ON-RESET" BUTTON DROP
+    S" Reset Defaults" ' ON-RESET BUTTON DROP
 END
 
 REFRESH-BILL
@@ -2236,8 +2250,8 @@ ALSO CHART
 : SHOW-HYDRATION-CHART ( -- )
     CLEAR
     S" Hydration Today" TITLE
-    S"Logged" GET-CUPS S>F BAR
-    S"Goal"   8 S>F BAR
+    S" Logged" GET-CUPS S>F BAR
+    S" Goal"   8 S>F BAR
     SHOW ;
 PREVIOUS
 
@@ -2247,11 +2261,11 @@ TABVIEW
     VSTACK
         S" Daily Water" HEADER DROP
         S" Goal: 8 cups" GET-CUPS S>F 8 S>F PROGRESS DUP prog-id ! DROP
-        S" Cups" 0 16 GET-CUPS S" ON-STEP-CUPS" STEPPER DUP cups-id ! DROP
+        S" Cups" 0 16 GET-CUPS ' ON-STEP-CUPS STEPPER DUP cups-id ! DROP
     END
     VSTACK
         S" Analytics" HEADER DROP
-        S" Open Swift Chart" S" SHOW-HYDRATION-CHART" BUTTON DROP
+        S" Open Swift Chart" ' SHOW-HYDRATION-CHART BUTTON DROP
     END
 END
 REFRESH-HYDRATION
@@ -2552,6 +2566,7 @@ Inside any `void fn(shm_ctx *c)` primitive implementation, use these macros:
 
 - `void shm_register_builtins(shm_ctx *c)`: Creates `VOCABULARY` namespace, registers all 15 iOS-compatible C modules (`CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `DEBUG`, `BLOCK`, `THREADS`, `ASYNC`, `DECOMP`, `TIMER`, `RAND`, `REGEX`, `NET`, `HTTP`) with docstrings on their switching words, and configures initial search order `FILEIO CONIO VOCABULARY FORTH`.
 - `int shm_eval_capture(shm_ctx *c, const char *src, char **out_buf, size_t *out_len)`: Evaluates `src` while capturing all `c->out` writes into `*out_buf` (caller `free`s `*out_buf`).
+- `int shm_exec_capture(shm_ctx *c, cell xt, char **out_buf, size_t *out_len)`: Validates that `xt` is 8-byte aligned within `[c->heap_base, c->hp)` with non-NULL `code` (`xt == 0` is a safe no-op returning `OK`), executes `(word *)xt`, and captures all `c->out` writes into `*out_buf`.
 
 ### `ShmorthKit` (`ShmorthKit/Shmorth.swift`)
 
@@ -2564,7 +2579,7 @@ Inside any `void fn(shm_ctx *c)` primitive implementation, use these macros:
   - **Eval / Files:** `eval(_ source: String) throws`, `evalCapturingOutput(_ source: String) throws -> String`, `load(path: String) throws`, `load(url: URL) throws`
   - **Stack & Strings:** `stackDepth: Int`, `returnStackDepth: Int`, `stack: [Int64]`, `peek() -> Int64?`, `push(_ value: Int64) throws`, `pop() throws -> Int64`, `push(real value: Double) throws`, `popReal() throws -> Double`, `push(string value: String) throws`, `popString() throws -> String`
   - **State & Diagnostics:** `isCompiling: Bool`, `base: Int64`, `trace: Bool`, `walkback: Bool`, `currentToken: String`, `lastError: ShmorthError?`, `clearError()`, `resetState()`, `walkbackNames() -> [String]`
-  - **Dictionary & Primitives:** `vocabularies: [ShmorthVocab]`, `searchOrder: [ShmorthVocab]`, `vocab(named: String) -> ShmorthVocab?`, `find(_ name: String) -> ShmorthWord?`, `register(words: [word], in: ShmorthVocab?)`, `define(_ name: String, doc: String?, immediate: Bool, in: ShmorthVocab?, body: @escaping (ShmorthVM) throws -> Void) -> ShmorthWord?`, `execute(_ word: ShmorthWord) throws`, `comma(_ value: Int64) throws`, `nextToken() -> String?`, `scan(until: Character) -> String`
+  - **Dictionary, XT Execution & Primitives:** `vocabularies: [ShmorthVocab]`, `searchOrder: [ShmorthVocab]`, `vocab(named: String) -> ShmorthVocab?`, `find(_ name: String) -> ShmorthWord?`, `register(words: [word], in: ShmorthVocab?)`, `define(_ name: String, doc: String?, immediate: Bool, in: ShmorthVocab?, body: @escaping (ShmorthVM) throws -> Void) -> ShmorthWord?`, `execute(_ word: ShmorthWord) throws`, `execute(xt: Int64) throws`, `executeCapturingOutput(xt: Int64) throws -> String`, `wordName(forXT: Int64) -> String?`, `comma(_ value: Int64) throws`, `nextToken() -> String?`, `scan(until: Character) -> String`
 
 ---
 
@@ -2633,13 +2648,13 @@ To compile a pure Shmorth module `shmorth/src/shmodules/stats.sth` into a native
 # Chapter 12: Complete Word Reference — Core (`FORTH`) & Standard Modules
 > Part V: Low-Level Word Encyclopedia — Every word in FORTH, VOCABULARY, USER, CONIO, FILEIO, FLOAT, STRING, ARRAY, BLOCK, DEBUG, DECOMP, THREADS, ASYNC, TIMER (C), RAND, REGEX, NET (C), HTTP, JSON, SYSTEM, and DL
 
-This chapter documents every primitive and compiled word in the Shmorth core (`shm_core`, registered in `FORTH`) and all 18 standard C and Shmorth modules (`279` words total, plus the `VOCABULARY` and `USER` namespaces). Every entry specifies the exact stack effect, flags (`IMM` = `F_IMM`, `Compile-only` = raises `ERR_COMPILE_ONLY` when `STATE == 0`), low-level C semantics, error conditions, and usage examples.
+This chapter documents every primitive and compiled word in the Shmorth core (`shm_core`, registered in `FORTH`) and all 18 standard C and Shmorth modules (`280` words total, plus the `VOCABULARY` and `USER` namespaces). Every entry specifies the exact stack effect, flags (`IMM` = `F_IMM`, `Compile-only` = raises `ERR_COMPILE_ONLY` when `STATE == 0`), low-level C semantics, error conditions, and usage examples.
 
 ---
 
-## 12.1 Core Vocabulary (`FORTH` — 129 Words)
+## 12.1 Core Vocabulary (`FORTH` — 130 Words)
 
-`FORTH` is always the root vocabulary (`c->vocabs`) and sits at the bottom of the default search order so its 129 primitives are available everywhere without `ALSO`.
+`FORTH` is always the root vocabulary (`c->vocabs`) and sits at the bottom of the default search order so its 130 primitives are available everywhere without `ALSO`.
 
 ### A. Data Stack Manipulation (19 Words)
 
@@ -2735,11 +2750,12 @@ This chapter documents every primitive and compiled word in the Shmorth core (`s
 | `,` | `( x -- )` | — | Appends 64-bit cell `x` at `c->hp++` (`ERR_HEAP_OVER` if full). |
 | `C,` | `( c -- )` | — | Writes 1 byte `(unsigned char)c` at `c->hp` and advances `c->hp` by **1 byte** (if using `C,`, align `c->hp` before subsequent cell allocations). |
 
-### F. Defining Words, Execution Tokens & Metaprogramming (19 Words)
+### F. Defining Words, Execution Tokens & Metaprogramming (20 Words)
 
 | Word | Stack Effect | Flags | Low-Level Semantics |
 | --- | --- | --- | --- |
 | `:` | `( "name" -- )` | — | Parses `name` (`ERR_SYNTAX` on EOF), allocates `shm_docol` word flagged `F_HIDDEN` in `c->current`, sets `c->state = 1`. |
+| `:NONAME` | `( -- xt )` | — | Allocates an unlinked anonymous `shm_docol` word (`name == NULL`), pushes `(cell)w` onto Data Stack, and sets `c->state = 1` until `;` compiles its `0` terminator. |
 | `;` | `( -- )` | `IMM` | Compile-only (`ERR_COMPILE_ONLY`). Compiles `0` (`NULL` sentinel), clears `F_HIDDEN` on `c->current->head`, sets `c->state = 0`. |
 | `IMMEDIATE` | `( -- )` | — | Sets `F_IMM` (`1`) on `c->current->head` so it executes even during compilation. |
 | `CREATE` | `( "name" -- )` | — | Parses `name`, allocates `p_dodoes` word in `c->current`, compiles `0` into `body[0]` (`DOES>` slot); user data begins at `body[1]` (`HERE`). |
@@ -3163,10 +3179,10 @@ Every container opener (the first 12 words below) pushes an open frame onto `con
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `TEXT` | `( cstr -- id )` | Appends `.body` `Text(cstr)` left-aligned (`maxWidth: .infinity`) and pushes node `id`. |
-| `HEADER` | `( cstr -- id )` | Appends bold `.title2` `Text(cstr)` left-aligned and pushes node `id`. |
-| `LABEL` | `( title sf-symbol -- id )` | Appends `SwiftUI.Label(title, systemImage: sf-symbol)` and pushes `id`. |
-| `ICON` | `( sf-symbol -- id )` | Appends `.title2` `Image(systemName:)` tinted `.accentColor` and pushes `id`. |
+| `TEXT` | `( cstr -- id )` | Appends `.subheadline` `Text(cstr)` left-aligned (`maxWidth: .infinity`) and pushes node `id`. |
+| `HEADER` | `( cstr -- id )` | Appends bold `.headline` `Text(cstr)` left-aligned and pushes node `id`. |
+| `LABEL` | `( title sf-symbol -- id )` | Appends `.subheadline` `SwiftUI.Label(title, systemImage: sf-symbol)` and pushes `id`. |
+| `ICON` | `( sf-symbol -- id )` | Appends `.title3` `Image(systemName:)` tinted `.accentColor` and pushes `id`. |
 | `SHAPE` | `( kind fw fh color -- id )` | Appends filled shape (`"circle"`, `"capsule"`, `"ellipse"`, `"round"`/`"rounded"` [12pt radius], or `"rect"` default). `fw`/`fh <= 0` leaves that axis flexible. Pushes `id`. |
 | `IMAGE-URL` | `( url -- id )` | Appends `AsyncImage` (`resizable().scaledToFit()`) with automatic loading spinner; pushes `id`. |
 | `LINK` | `( label url -- id )` | Appends external `SwiftUI.Link(label, destination:)` (falls back to secondary `Text` if invalid URL); pushes `id`. |
@@ -3180,19 +3196,19 @@ Every container opener (the first 12 words below) pushes an open frame onto `con
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `BUTTON` | `( label action -- id )` | Appends `.borderedProminent` `Button(label)` evaluating `action` on tap; pushes `id`. |
+| `BUTTON` | `( label xt -- id )` | Appends compact `.borderedProminent` `Button(label)` (`.controlSize(.small)`) executing `xt` on tap (`0` = no-op); pushes `id`. |
 | `TOGGLE` | `( label flag -- id )` | Appends `Toggle(label)` (`flag != 0` = on, `0` = off); pushes `id`. |
-| `TOGGLE-ACTION` | `( id action -- )` | Registers Shmorth `action` evaluated whenever toggle `id` changes value. |
+| `TOGGLE-ACTION` | `( id xt -- )` | Registers Shmorth `xt` (`0` clears) executed whenever toggle `id` changes value. |
 | `SLIDER` | `( label fmin fmax fval -- id )` | Appends labeled `Slider` over `[fmin, fmax]` initialized to `fval` with live `%.2f` readout; pushes `id`. |
-| `SLIDER-ACTION` | `( id action -- )` | Registers Shmorth `action` evaluated continuously as slider `id` moves. |
+| `SLIDER-ACTION` | `( id xt -- )` | Registers Shmorth `xt` (`0` clears) executed continuously as slider `id` moves. |
 | `FIELD` | `( placeholder -- id )` | Appends `.roundedBorder` single-line `TextField(placeholder)` (initial text `""`); pushes `id`. |
-| `FIELD-ACTION` | `( id action -- )` | Registers Shmorth `action` evaluated when user presses Return/Submit in `FIELD` or `SECURE-FIELD` `id`. |
+| `FIELD-ACTION` | `( id xt -- )` | Registers Shmorth `xt` (`0` clears) executed when user presses Return/Submit in `FIELD` or `SECURE-FIELD` `id`. |
 | `SECURE-FIELD` | `( placeholder -- id )` | Appends `.roundedBorder` password-masked `SecureField(placeholder)` (read/write via `GET-TEXT`/`SET-TEXT`, submit via `FIELD-ACTION`); pushes `id`. |
-| `TEXT-EDITOR` | `( initialText -- id )` | Appends multi-line `TextEditor` (`minHeight: 100`, subtle rounded border; read/write via `GET-TEXT`/`SET-TEXT`); pushes `id`. |
-| `STEPPER` | `( label min max val action -- id )` | Appends integer `Stepper("\(label): \(value)")` clamped to `min...max` (`Int64` integers, not floats!). Pass `S" "` for no action; pushes `id`. |
-| `PICKER` | `( label csvOptions idx action -- id )` | Splits `csvOptions` on `","` (trimming whitespace around each option), selects 0-based `idx` (`Int64`), evaluates `action` (if non-empty) on change; pushes `id`. |
-| `DATE-PICKER` | `( label action -- id )` | Appends `DatePicker(label)` initialized to `Date()` (`timeIntervalSince1970`); evaluates `action` on change; pushes `id`. |
-| `COLOR-PICKER` | `( label hex action -- id )` | Appends `ColorPicker(label)` initialized to color `hex` (e.g. `S" #007AFF"`), evaluates `action` on change, and stores chosen `#RRGGBB`; pushes `id`. |
+| `TEXT-EDITOR` | `( initialText -- id )` | Appends multi-line `TextEditor` (`minHeight: 88`, subtle rounded border; read/write via `GET-TEXT`/`SET-TEXT`); pushes `id`. |
+| `STEPPER` | `( label min max val xt -- id )` | Appends integer `Stepper("\(label): \(value)")` clamped to `min...max` (`Int64` integers, not floats!). Pass `0` for no callback; pushes `id`. |
+| `PICKER` | `( label csvOptions idx xt -- id )` | Splits `csvOptions` on `","` (trimming whitespace around each option), selects 0-based `idx` (`Int64`), executes `xt` (if non-zero) on change; pushes `id`. |
+| `DATE-PICKER` | `( label xt -- id )` | Appends `DatePicker(label)` initialized to `Date()` (`timeIntervalSince1970`); executes `xt` (`0` = none) on change; pushes `id`. |
+| `COLOR-PICKER` | `( label hex xt -- id )` | Appends `ColorPicker(label)` initialized to color `hex` (e.g. `S" #007AFF"`), executes `xt` (`0` = none) on change, and stores chosen `#RRGGBB`; pushes `id`. |
 
 *(13 control/binder words above; `30 + 13 = 43` so far.)*
 
@@ -3236,7 +3252,7 @@ Every container opener (the first 12 words below) pushes an open frame onto `con
 | `SET-ROTATE` | `( id fdegrees -- )` | Rotates node clockwise by `fdegrees` degrees. |
 | `SET-SCALE` | `( id fscale -- )` | Uniformly scales node by `fscale` (`1.0` = `100%`). |
 | `SET-OFFSET` | `( id fx fy -- )` | Translates node visually by `(fx, fy)` points. |
-| `TAP-ACTION` | `( id action -- )` | Attaches `.onTapGesture` evaluating Shmorth `action` (pass `S" "` to clear). |
+| `TAP-ACTION` | `( id xt -- )` | Attaches `.onTapGesture` executing Shmorth `xt` (pass `0` to clear). |
 
 ### Named Color Reference Table (`UI` & `CANVAS`)
 
@@ -3355,9 +3371,9 @@ This chapter completes Part V by documenting every word across iSHMORTH's 20 iOS
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `ON-FOREGROUND` | `( action -- )` | Registers Shmorth `action` evaluated whenever `scenePhase` becomes `.active`. |
-| `ON-BACKGROUND` | `( action -- )` | Registers Shmorth `action` evaluated whenever `scenePhase` becomes `.background`. |
-| `ON-OPEN-URL` | `( action -- )` | Registers Shmorth `action` evaluated when app opens any non-`ishmorth://run` URL. |
+| `ON-FOREGROUND` | `( xt -- )` | Registers Shmorth `xt` (`0` clears) executed whenever `scenePhase` becomes `.active`. |
+| `ON-BACKGROUND` | `( xt -- )` | Registers Shmorth `xt` (`0` clears) executed whenever `scenePhase` becomes `.background`. |
+| `ON-OPEN-URL` | `( xt -- )` | Registers Shmorth `xt` (`0` clears) executed when app opens any non-`ishmorth://run` URL. |
 | `LAST-URL` | `( -- cstr )` | Pushes full URL string most recently received by `onOpenURL`. |
 | `CLEAR` | `( -- )` | Clears all three lifecycle callbacks and resets `LAST-URL` to `""`. |
 
@@ -3475,8 +3491,8 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `AFTER` | `( fsec action -- id )` | Schedules one-shot `Timer` (`max(0.01, fsec)` sec) invoking `action` on `@MainActor`; pushes timer `id`. |
-| `EVERY` | `( fsec action -- id )` | Schedules repeating `Timer` (`max(0.01, fsec)` sec) invoking `action` on `@MainActor`; pushes timer `id`. |
+| `AFTER` | `( fsec xt -- id )` | Schedules one-shot `Timer` (`max(0.01, fsec)` sec) executing `xt` on `@MainActor`; pushes timer `id`. |
+| `EVERY` | `( fsec xt -- id )` | Schedules repeating `Timer` (`max(0.01, fsec)` sec) executing `xt` on `@MainActor`; pushes timer `id`. |
 | `CANCEL` | `( id -- )` | Invalidates and removes timer `id`. |
 | `CANCEL-ALL` | `( -- )` | Invalidates and clears all scheduled timers. |
 | `COUNT` | `( -- n )` | Pushes count of currently active scheduled timers. |
@@ -3489,10 +3505,10 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 | --- | --- | --- |
 | `SET-HEADER` | `( key val -- )` | Adds/overwrites persistent HTTP request header `key: val` for subsequent requests. |
 | `CLEAR-HEADERS` | `( -- )` | Clears all custom default HTTP headers. |
-| `GET` | `( url callbackAction -- )` | Starts async `URLSession` `GET`; stores status/body/error and evaluates `callbackAction` on `@MainActor` upon completion. |
-| `POST` | `( url body callbackAction -- )` | Starts async `POST` with UTF-8 `body` (defaults `Content-Type` to `application/json` if unset). |
-| `PUT` | `( url body callbackAction -- )` | Starts async `PUT` with UTF-8 `body`. |
-| `DELETE` | `( url callbackAction -- )` | Starts async `DELETE` request. |
+| `GET` | `( url xt -- )` | Starts async `URLSession` `GET`; stores status/body/error and executes `xt` (`0` = none) on `@MainActor` upon completion. |
+| `POST` | `( url body xt -- )` | Starts async `POST` with UTF-8 `body` (defaults `Content-Type` to `application/json` if unset) and executes `xt` on completion. |
+| `PUT` | `( url body xt -- )` | Starts async `PUT` with UTF-8 `body` and executes `xt` on completion. |
+| `DELETE` | `( url xt -- )` | Starts async `DELETE` request and executes `xt` on completion. |
 | `STATUS` | `( -- n )` | Pushes HTTP status code (`200`, `404`, ..., or `0` on transport failure) of last completed request. |
 | `BODY` | `( -- cstr )` | Pushes UTF-8 response body of last completed request. |
 | `ERROR` | `( -- cstr )` | Pushes `localizedDescription` transport error of last request (`""` if none). |
@@ -3516,14 +3532,14 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `OPEN` | `( callbackAction -- )` | Presents `UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)`, stores copied path, and evaluates `callbackAction`. |
+| `OPEN` | `( xt -- )` | Presents `UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)`, stores copied path, and executes `xt` (`0` = none). |
 | `LAST-PATH` | `( -- cstr )` | Pushes local file path of the last picked document. |
 
 ### `PHOTOS` — System Photo Library Picker (2 Words)
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `PICK` | `( callbackAction -- )` | Presents `PHPickerViewController` (`.images`, limit `1`), writes selected image as `0.9`-quality JPEG into `NSTemporaryDirectory()`, and evaluates `callbackAction`. |
+| `PICK` | `( xt -- )` | Presents `PHPickerViewController` (`.images`, limit `1`), writes selected image as `0.9`-quality JPEG into `NSTemporaryDirectory()`, and executes `xt` (`0` = none). |
 | `LAST-PATH` | `( -- cstr )` | Pushes temporary `.jpg` file path of the last picked photo. |
 
 ### `EVENTKIT` — Calendars & Reminders (5 Words)
@@ -3612,7 +3628,7 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `SCAN` | `( callbackAction -- )` | Presents `ShmorthCameraScannerSheet` scanning `.qr`, `.ean13`, `.ean8`, and `.code128` codes; auto-dismisses on first read, saves payload, and evaluates `callbackAction`. |
+| `SCAN` | `( xt -- )` | Presents `ShmorthCameraScannerSheet` scanning `.qr`, `.ean13`, `.ean8`, and `.code128` codes; auto-dismisses on first read, saves payload, and executes `xt` (`0` = none). |
 | `LAST-CODE` | `( -- cstr )` | Pushes most recently scanned barcode/QR string. |
 | `HIDE` | `( -- )` | Programmatically dismisses scanner sheet. |
 
@@ -3693,9 +3709,9 @@ Activate with `ALSO OBJC`. Retained objects are represented as `Int64` handles (
 | `DICT-KEYS` | `( dictHandle -- arrayHandle )` | Retains `dict.allKeys as NSArray` (`0` if not a dictionary). |
 | `KVC-GET` | `( handle key -- valHandle )` | Reads `obj.value(forKey: key)` on `NSObject` and retains result (`0` if `nil`). |
 | `KVC-SET` | `( handle valHandle key -- )` | Calls `obj.setValue(val, forKey: key)` on `NSObject` (**note order: `handle`, `valHandle`, `key`!**). |
-| `MAKE-BLOCK0` | `( action -- handle )` | Creates & retains an `@convention(block) () -> Void` closure dispatching `action` on `@MainActor`. |
-| `MAKE-BLOCK-STR` | `( action -- handle )` | Creates & retains an `@convention(block) (NSString?) -> Void` closure storing its argument in `LAST-ARG` and dispatching `action`. |
-| `MAKE-BLOCK-INT` | `( action -- handle )` | Creates & retains an `@convention(block) (NSInteger) -> Void` closure storing its argument in `LAST-INT` and dispatching `action`. |
+| `MAKE-BLOCK0` | `( xt -- handle )` | Creates & retains an `@convention(block) () -> Void` closure dispatching `xt` on `@MainActor`. |
+| `MAKE-BLOCK-STR` | `( xt -- handle )` | Creates & retains an `@convention(block) (NSString?) -> Void` closure storing its argument in `LAST-ARG` and dispatching `xt`. |
+| `MAKE-BLOCK-INT` | `( xt -- handle )` | Creates & retains an `@convention(block) (NSInteger) -> Void` closure storing its argument in `LAST-INT` and dispatching `xt`. |
 | `LAST-ARG` | `( -- cstr )` | Pushes string received by the most recent `MAKE-BLOCK-STR` invocation. |
 | `LAST-INT` | `( -- n )` | Pushes integer received by the most recent `MAKE-BLOCK-INT` invocation. |
 | `CALL-BLOCK0` | `( handle -- )` | Synchronously invokes a retained `() -> Void` Objective-C block handle. |

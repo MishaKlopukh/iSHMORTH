@@ -32,13 +32,13 @@ S" Ready to schedule" TEXT CONSTANT status-lbl
     S" iSHMORTH" S" Focus check-in!" SEND ;
 
 HSTACK
-    S" 25m Work"  S" START-WORK"  BUTTON DROP
-    S" 5m Break"  S" START-BREAK" BUTTON DROP
-    S" 5s Test"   S" START-QUICK" BUTTON DROP
+    S" 25m Work"  ' START-WORK  BUTTON DROP
+    S" 5m Break"  ' START-BREAK BUTTON DROP
+    S" 5s Test"   ' START-QUICK BUTTON DROP
 END
 HSTACK
-    S" Start Custom" S" START-CUSTOM" BUTTON DROP
-    S" Ping Now"     S" PING-NOW"     BUTTON DROP
+    S" Start Custom" ' START-CUSTOM BUTTON DROP
+    S" Ping Now"     ' PING-NOW     BUTTON DROP
 END
 
 SHOW

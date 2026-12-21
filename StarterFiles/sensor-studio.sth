@@ -17,7 +17,7 @@ ALSO MOTION ALSO LOCATION ALSO TIMER
 : START-LIVE ( -- )
     START
     timer-id @ 0<> IF timer-id @ CANCEL THEN
-    1 S>F S" POLL-SENSORS" EVERY timer-id !
+    1 S>F ['] POLL-SENSORS EVERY timer-id !
     SUCCESS ;
 
 : STOP-LIVE ( -- )
@@ -71,13 +71,13 @@ S" (press Start)" TEXT DUP loc-id ! DROP
 DIVIDER
 
 HSTACK
-    S" Start Live" S" START-LIVE" BUTTON DROP
-    S" Stop"       S" STOP-LIVE"  BUTTON DROP
+    S" Start Live" ' START-LIVE BUTTON DROP
+    S" Stop"       ' STOP-LIVE  BUTTON DROP
 END
 
 HSTACK
-    S" Open Map"    S" OPEN-MAP"    BUTTON DROP
-    S" Draw Vector" S" DRAW-VECTOR" BUTTON DROP
+    S" Open Map"    ' OPEN-MAP    BUTTON DROP
+    S" Draw Vector" ' DRAW-VECTOR BUTTON DROP
 END
 
 SHOW

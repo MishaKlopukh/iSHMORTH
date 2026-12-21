@@ -29,7 +29,7 @@ Look closely at what just happened:
 
 1. **`:` switches the VM into Compile Mode (`STATE` = `1`).** Instead of executing `DUP` and `*` right away, Shmorth appends pointers to `DUP` and `*` onto the dictionary heap.
 2. **`;` is an *Immediate* word (`F_IMM`).** Even though the VM is compiling, `;` runs immediately: it writes a `NULL` terminator cell, unhides your new word, and switches `STATE` back to `0` (Interpret Mode).
-3. **First-Class Documentation (`DOC"` and `HELP`):** Every word struct in Shmorth has a built-in `doc` pointer! Attaching `DOC" ( before -- after ) Summary"` immediately after `;` makes your word searchable in **HELP** *and* inside iSHMORTH's interactive **Dictionary** and **Autocomplete Bar** with a highlighted stack-effect badge!
+3. **First-Class Documentation (`DOC"` and `HELP`):** Every word struct in Shmorth has a built-in `doc` pointer! Attaching `DOC" ( before -- after ) Summary"` immediately after `;` makes your word searchable in **HELP** *and* inside iSHMORTH's interactive **Dictionary** and **Autocomplete Bar** with a highlighted stack-effect badge! *(Tip: When you need a short one-off callback function without adding a name to the dictionary, Shmorth also provides `:NONAME ... ;` — covered in Chapter 4!)*
 
 ### Redefining Words & Hidden Shadowing (`F_HIDDEN`)
 

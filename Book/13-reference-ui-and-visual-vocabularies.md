@@ -47,10 +47,10 @@ Every container opener (the first 12 words below) pushes an open frame onto `con
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `TEXT` | `( cstr -- id )` | Appends `.body` `Text(cstr)` left-aligned (`maxWidth: .infinity`) and pushes node `id`. |
-| `HEADER` | `( cstr -- id )` | Appends bold `.title2` `Text(cstr)` left-aligned and pushes node `id`. |
-| `LABEL` | `( title sf-symbol -- id )` | Appends `SwiftUI.Label(title, systemImage: sf-symbol)` and pushes `id`. |
-| `ICON` | `( sf-symbol -- id )` | Appends `.title2` `Image(systemName:)` tinted `.accentColor` and pushes `id`. |
+| `TEXT` | `( cstr -- id )` | Appends `.subheadline` `Text(cstr)` left-aligned (`maxWidth: .infinity`) and pushes node `id`. |
+| `HEADER` | `( cstr -- id )` | Appends bold `.headline` `Text(cstr)` left-aligned and pushes node `id`. |
+| `LABEL` | `( title sf-symbol -- id )` | Appends `.subheadline` `SwiftUI.Label(title, systemImage: sf-symbol)` and pushes `id`. |
+| `ICON` | `( sf-symbol -- id )` | Appends `.title3` `Image(systemName:)` tinted `.accentColor` and pushes `id`. |
 | `SHAPE` | `( kind fw fh color -- id )` | Appends filled shape (`"circle"`, `"capsule"`, `"ellipse"`, `"round"`/`"rounded"` [12pt radius], or `"rect"` default). `fw`/`fh <= 0` leaves that axis flexible. Pushes `id`. |
 | `IMAGE-URL` | `( url -- id )` | Appends `AsyncImage` (`resizable().scaledToFit()`) with automatic loading spinner; pushes `id`. |
 | `LINK` | `( label url -- id )` | Appends external `SwiftUI.Link(label, destination:)` (falls back to secondary `Text` if invalid URL); pushes `id`. |
@@ -64,19 +64,19 @@ Every container opener (the first 12 words below) pushes an open frame onto `con
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `BUTTON` | `( label action -- id )` | Appends `.borderedProminent` `Button(label)` evaluating `action` on tap; pushes `id`. |
+| `BUTTON` | `( label xt -- id )` | Appends compact `.borderedProminent` `Button(label)` (`.controlSize(.small)`) executing `xt` on tap (`0` = no-op); pushes `id`. |
 | `TOGGLE` | `( label flag -- id )` | Appends `Toggle(label)` (`flag != 0` = on, `0` = off); pushes `id`. |
-| `TOGGLE-ACTION` | `( id action -- )` | Registers Shmorth `action` evaluated whenever toggle `id` changes value. |
+| `TOGGLE-ACTION` | `( id xt -- )` | Registers Shmorth `xt` (`0` clears) executed whenever toggle `id` changes value. |
 | `SLIDER` | `( label fmin fmax fval -- id )` | Appends labeled `Slider` over `[fmin, fmax]` initialized to `fval` with live `%.2f` readout; pushes `id`. |
-| `SLIDER-ACTION` | `( id action -- )` | Registers Shmorth `action` evaluated continuously as slider `id` moves. |
+| `SLIDER-ACTION` | `( id xt -- )` | Registers Shmorth `xt` (`0` clears) executed continuously as slider `id` moves. |
 | `FIELD` | `( placeholder -- id )` | Appends `.roundedBorder` single-line `TextField(placeholder)` (initial text `""`); pushes `id`. |
-| `FIELD-ACTION` | `( id action -- )` | Registers Shmorth `action` evaluated when user presses Return/Submit in `FIELD` or `SECURE-FIELD` `id`. |
+| `FIELD-ACTION` | `( id xt -- )` | Registers Shmorth `xt` (`0` clears) executed when user presses Return/Submit in `FIELD` or `SECURE-FIELD` `id`. |
 | `SECURE-FIELD` | `( placeholder -- id )` | Appends `.roundedBorder` password-masked `SecureField(placeholder)` (read/write via `GET-TEXT`/`SET-TEXT`, submit via `FIELD-ACTION`); pushes `id`. |
-| `TEXT-EDITOR` | `( initialText -- id )` | Appends multi-line `TextEditor` (`minHeight: 100`, subtle rounded border; read/write via `GET-TEXT`/`SET-TEXT`); pushes `id`. |
-| `STEPPER` | `( label min max val action -- id )` | Appends integer `Stepper("\(label): \(value)")` clamped to `min...max` (`Int64` integers, not floats!). Pass `S" "` for no action; pushes `id`. |
-| `PICKER` | `( label csvOptions idx action -- id )` | Splits `csvOptions` on `","` (trimming whitespace around each option), selects 0-based `idx` (`Int64`), evaluates `action` (if non-empty) on change; pushes `id`. |
-| `DATE-PICKER` | `( label action -- id )` | Appends `DatePicker(label)` initialized to `Date()` (`timeIntervalSince1970`); evaluates `action` on change; pushes `id`. |
-| `COLOR-PICKER` | `( label hex action -- id )` | Appends `ColorPicker(label)` initialized to color `hex` (e.g. `S" #007AFF"`), evaluates `action` on change, and stores chosen `#RRGGBB`; pushes `id`. |
+| `TEXT-EDITOR` | `( initialText -- id )` | Appends multi-line `TextEditor` (`minHeight: 88`, subtle rounded border; read/write via `GET-TEXT`/`SET-TEXT`); pushes `id`. |
+| `STEPPER` | `( label min max val xt -- id )` | Appends integer `Stepper("\(label): \(value)")` clamped to `min...max` (`Int64` integers, not floats!). Pass `0` for no callback; pushes `id`. |
+| `PICKER` | `( label csvOptions idx xt -- id )` | Splits `csvOptions` on `","` (trimming whitespace around each option), selects 0-based `idx` (`Int64`), executes `xt` (if non-zero) on change; pushes `id`. |
+| `DATE-PICKER` | `( label xt -- id )` | Appends `DatePicker(label)` initialized to `Date()` (`timeIntervalSince1970`); executes `xt` (`0` = none) on change; pushes `id`. |
+| `COLOR-PICKER` | `( label hex xt -- id )` | Appends `ColorPicker(label)` initialized to color `hex` (e.g. `S" #007AFF"`), executes `xt` (`0` = none) on change, and stores chosen `#RRGGBB`; pushes `id`. |
 
 *(13 control/binder words above; `30 + 13 = 43` so far.)*
 
@@ -120,7 +120,7 @@ Every container opener (the first 12 words below) pushes an open frame onto `con
 | `SET-ROTATE` | `( id fdegrees -- )` | Rotates node clockwise by `fdegrees` degrees. |
 | `SET-SCALE` | `( id fscale -- )` | Uniformly scales node by `fscale` (`1.0` = `100%`). |
 | `SET-OFFSET` | `( id fx fy -- )` | Translates node visually by `(fx, fy)` points. |
-| `TAP-ACTION` | `( id action -- )` | Attaches `.onTapGesture` evaluating Shmorth `action` (pass `S" "` to clear). |
+| `TAP-ACTION` | `( id xt -- )` | Attaches `.onTapGesture` executing Shmorth `xt` (pass `0` to clear). |
 
 ### Named Color Reference Table (`UI` & `CANVAS`)
 

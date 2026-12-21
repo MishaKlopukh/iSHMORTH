@@ -43,7 +43,7 @@ PREVIOUS PREVIOUS
 
 On iOS, always prefer `NET`'s asynchronous `URLSession` words (`GET`, `POST`, `PUT`, `DELETE`, `SET-HEADER`, `CLEAR-HEADERS`, `STATUS`, `BODY`, `ERROR`) for web APIs:
 1. They support full **TLS / HTTPS**, HTTP/2, system proxies, and custom headers (`SET-HEADER`) automatically.
-2. They run **non-blockingly** in the background and invoke your Shmorth `callbackAction` string on `@MainActor` when the response arrives, keeping your SwiftUI interface silky-smooth!
+2. They run **non-blockingly** in the background and execute your Shmorth callback `xt` (`0` for none) on `@MainActor` when the response arrives, keeping your SwiftUI interface silky-smooth!
 3. If you send a non-empty `POST` or `PUT` body without setting a `Content-Type` header, `ShmorthNetManager` defaults `Content-Type` to `application/json` automatically.
 
 ```forth
@@ -57,7 +57,7 @@ ALSO STRING ALSO NET
     THEN ;
 
 S" User-Agent" S" iSHMORTH/1.0" SET-HEADER
-S" https://api.github.com/zen" S" ON-ZEN" GET
+S" https://api.github.com/zen" ' ON-ZEN GET
 
 PREVIOUS PREVIOUS
 ```
@@ -81,8 +81,8 @@ Because `NET` merges C's `shm_net` with Swift's `ShmorthNetManager`, the `NET` v
 
 Like `NET`, iSHMORTH's `TIMER` vocabulary combines **two** sets of timing tools:
 1. **Non-Blocking Main-Thread RunLoop Timers (Use These in UI Apps!):**
-   - `AFTER ( fsec action -- id )`: Evaluates `action` once after `fsec` seconds.
-   - `EVERY ( fsec action -- id )`: Evaluates `action` repeatedly every `fsec` seconds (great for clocks, games, and live sensor polling!).
+   - `AFTER ( fsec xt -- id )`: Executes `xt` once after `fsec` seconds.
+   - `EVERY ( fsec xt -- id )`: Executes `xt` repeatedly every `fsec` seconds (great for clocks, games, and live sensor polling!).
    - `CANCEL ( id -- )`, `CANCEL-ALL ( -- )`, `COUNT ( -- n )`.
 2. **Low-Level Monotonic Clock & Blocking Sleeps (C `shm_time`):**
    - `NOW-NS ( -- ns )`: Monotonic nanosecond clock (`CLOCK_MONOTONIC`) — ideal for benchmarking Shmorth algorithms!
@@ -112,7 +112,7 @@ When crunching CPU-heavy math or data buffers in pure Shmorth, `THREADS` (`SPAWN
 
 - **`DEVICE`:** Read hardware & screen telemetry (`NAME`, `MODEL`, `OS-NAME`, `OS-VERSION`, `UUID`, `BATTERY`, `BATTERY-STATE`, `LOW-POWER?`, `CPUS`, `MEMORY`, `SCREEN-W`, `SCREEN-H`, `SCREEN-SCALE`).
 - **`APP`:** Inspect bundle metadata (`BUNDLE-ID`, `VERSION`, `BUILD`) and keep the screen awake during dashboards or workouts (`0 IDLE-TIMER` disables auto-lock; `-1 IDLE-TIMER` re-enables auto-lock).
-- **`LIFECYCLE`:** Hook app state transitions (`ON-FOREGROUND`, `ON-BACKGROUND`, `ON-OPEN-URL`, `LAST-URL`, `CLEAR`). Save dirty state in `ON-BACKGROUND` and handle custom deep links (`ishmorth://...`) in `ON-OPEN-URL`!
+- **`LIFECYCLE`:** Hook app state transitions (`ON-FOREGROUND`, `ON-BACKGROUND`, `ON-OPEN-URL` — each taking an `xt` or `0` to clear — plus `LAST-URL` and `CLEAR`). Save dirty state in `ON-BACKGROUND` and handle custom deep links (`ishmorth://...`) in `ON-OPEN-URL`!
 - **`HAPTIC`:** Tactile Taptic Engine feedback (`LIGHT`, `MEDIUM`, `HEAVY`, `SOFT`, `RIGID`, `SUCCESS`, `WARNING`, `ERROR`, `SELECT`). Adding `LIGHT` to steppers and `SUCCESS`/`WARNING` to form saves makes Shmorth apps feel unmistakably native!
 - **`PASTEBOARD` & `SHARE` & `URL`:** Read/write the clipboard (`GET`, `SET`, `HAS-STR?`, `CLEAR`), pop up the native iOS AirDrop/Messages share sheet (`SHARE`: `TEXT`, `URL`), or open external apps/schemes (`URL`: `OPEN`, `CAN-OPEN?`).
 - **`AUTH`:** Check Face ID / Touch ID / Optic ID availability (`CAN-EVAL?`, `BIOMETRY-TYPE`: `0`=none, `1`=TouchID, `2`=FaceID, `3`=OpticID).
@@ -131,9 +131,9 @@ Every hardware and personal-data bridge in iSHMORTH has its corresponding privac
 | **`AUDIO`** | `AVFoundation` | Record mic to AAC `.m4a` (`S" memo.m4a" REC-START DROP` … `REC-STOP`), then play (`S" memo.m4a" PLAY-FILE DROP`, `PAUSE`, `RESUME`, `STOP`, `SET-VOL`, `DURATION`, `POSITION`) |
 | **`SPEECH`** | `AVSpeechSynthesizer` | Text-to-speech (`S" Task complete" SAY`, `SPEAKING?`, `STOP`) |
 | **`STT`** | `Speech` + `AVAudioEngine` | Live microphone dictation: `AUTH` → `START DROP` → poll `TEXT` and `LISTENING?` → `STOP` |
-| **`CAMERA`** | `AVCaptureSession` | Opens live QR / EAN-13 / EAN-8 / Code128 scanner sheet (`S" ON-SCAN" SCAN`); read `LAST-CODE` inside `ON-SCAN`! |
+| **`CAMERA`** | `AVCaptureSession` | Opens live QR / EAN-13 / EAN-8 / Code128 scanner sheet (`' ON-SCAN SCAN`); read `LAST-CODE` inside `ON-SCAN`! |
 | **`BLE`** | `CoreBluetooth` | `START` → inspect `POWERED-ON?`, `COUNT`, and newline-separated `DEVICES` → `STOP` |
-| **`PHOTOS`** | `PhotosUI` (`PHPicker`) | `S" ON-PHOTO" PICK` → writes chosen image to temp `.jpg` and runs `ON-PHOTO`, where `LAST-PATH` returns the local file path! |
-| **`DOCPICKER`** | `UIDocumentPicker` | `S" ON-DOC" OPEN` → copies picked file and runs `ON-DOC`, where `LAST-PATH` returns the file path (ready for `FILEIO`!) |
+| **`PHOTOS`** | `PhotosUI` (`PHPicker`) | `' ON-PHOTO PICK` → writes chosen image to temp `.jpg` and executes `ON-PHOTO`, where `LAST-PATH` returns the local file path! |
+| **`DOCPICKER`** | `UIDocumentPicker` | `' ON-DOC OPEN` → copies picked file and executes `ON-DOC`, where `LAST-PATH` returns the file path (ready for `FILEIO`!) |
 | **`EVENTKIT`** | `EventKit` | `AUTH` → `EVENT-COUNT`, `REMINDER-ADD`, or `EVENT-ADD ( title fstartTs fdurationMin -- flag )` |
 | **`CONTACTS`** | `Contacts` | `AUTH` → `COUNT` or `S" Alex" SEARCH` (returns `Full Name\tPhone` lines!) |

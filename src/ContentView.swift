@@ -10,6 +10,7 @@ struct ContentView: View {
     @StateObject private var session = ShmorthSession()
     @StateObject private var workspace = WorkspaceStore()
     @ObservedObject private var launchRouter = ShmorthLaunchRouter.shared
+    @ObservedObject private var learningRouter = ShmorthLearningRouter.shared
     @AppStorage("consoleExpandedDetent") private var preferredExpandedRaw: String = ConsoleDetent
         .full.rawValue
     @State private var consoleDetent: ConsoleDetent = .collapsed
@@ -18,13 +19,8 @@ struct ContentView: View {
         ConsoleDetent(rawValue: preferredExpandedRaw) == .half ? .half : .full
     }
     @State private var inputText = ""
-    @State private var showDocs = false
+    @State private var docsLookupRequest: DocsLookupRequest? = nil
     @State private var showInspector = false
-    @State private var docsInitialQuery = ""
-    @State private var showTutorials = false
-    @State private var learningInitialTab: LearningTab = .book
-    @State private var learningInitialChapter: String? = nil
-    @State private var learningInitialSearch: String = ""
     @FocusState private var isInputFocused: Bool
     @Environment(\.openWindow) private var openWindow
 
@@ -41,10 +37,12 @@ struct ContentView: View {
                     onExitStandalone: {
                         launchRouter.isStandaloneActive = false
                     },
-                    onAction: { code in
-                        session.evaluate(code)
+                    onAction: { xt in
+                        session.executeXT(xt)
                     }
                 )
+            } else if learningRouter.isInlineFullWindowActive {
+                LearningCenterWindow(isInlineFullWindow: true)
             } else {
                 NavigationStack {
                     GeometryReader { geo in
@@ -52,8 +50,10 @@ struct ContentView: View {
                             if consoleDetent != .full {
                                 EditorWorkspaceView(session: session, workspace: workspace) {
                                     token in
-                                    docsInitialQuery = token
-                                    showDocs = true
+                                    docsLookupRequest = DocsLookupRequest(
+                                        query: token,
+                                        autoInspectMatch: true
+                                    )
                                 }
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
@@ -72,17 +72,16 @@ struct ContentView: View {
                             }
 
                             Button {
-                                learningInitialTab = .book
-                                learningInitialChapter = nil
-                                learningInitialSearch = ""
-                                showTutorials = true
+                                learningRouter.open(tab: .book, openWindow: openWindow)
                             } label: {
-                                Label("Learn", systemImage: "graduationcap")
+                                Label("Book & Lab", systemImage: "graduationcap")
                             }
 
                             Button {
-                                docsInitialQuery = ""
-                                showDocs = true
+                                docsLookupRequest = DocsLookupRequest(
+                                    query: "",
+                                    autoInspectMatch: false
+                                )
                             } label: {
                                 Label("Dictionary", systemImage: "book")
                             }
@@ -111,20 +110,20 @@ struct ContentView: View {
                                 Divider()
 
                                 Button {
-                                    learningInitialTab = .stackLab
-                                    learningInitialChapter = nil
-                                    learningInitialSearch = ""
-                                    showTutorials = true
+                                    learningRouter.open(tab: .book, openWindow: openWindow)
+                                } label: {
+                                    Label("Shmorth Book", systemImage: "book.closed")
+                                }
+
+                                Button {
+                                    learningRouter.open(tab: .stackLab, openWindow: openWindow)
                                 } label: {
                                     Label(
                                         "Visual Stack Lab", systemImage: "sparkles.rectangle.stack")
                                 }
 
                                 Button {
-                                    learningInitialTab = .challenges
-                                    learningInitialChapter = nil
-                                    learningInitialSearch = ""
-                                    showTutorials = true
+                                    learningRouter.open(tab: .challenges, openWindow: openWindow)
                                 } label: {
                                     Label("Coding Challenges", systemImage: "checkmark.seal")
                                 }
@@ -173,10 +172,11 @@ struct ContentView: View {
                     .sheet(isPresented: $showInspector) {
                         ShmorthInspectorSheet(session: session)
                     }
-                    .sheet(isPresented: $showDocs) {
+                    .sheet(item: $docsLookupRequest) { req in
                         DocsSheet(
                             session: session,
-                            initialSearchText: docsInitialQuery,
+                            initialSearchText: req.query,
+                            autoInspectInitialMatch: req.autoInspectMatch,
                             onInsertWord: { word in
                                 if consoleDetent != .full, let file = workspace.activeFile {
                                     let sep =
@@ -189,46 +189,22 @@ struct ContentView: View {
                                 }
                             },
                             onOpenInBook: { vocabName, wordName in
-                                learningInitialTab = .book
-                                learningInitialChapter = BookLoader.chapterFilename(
-                                    forVocabulary: vocabName)
-                                learningInitialSearch = wordName
-                                showTutorials = true
+                                learningRouter.open(
+                                    tab: .book,
+                                    chapterFilename: BookLoader.chapterFilename(
+                                        forVocabulary: vocabName),
+                                    searchQuery: wordName,
+                                    openWindow: openWindow
+                                )
                             },
                             onClose: {
-                                showDocs = false
-                            }
-                        )
-                    }
-                    .sheet(isPresented: $showTutorials) {
-                        LearningCenterSheet(
-                            initialTab: learningInitialTab,
-                            initialBookChapterFilename: learningInitialChapter,
-                            initialBookSearch: learningInitialSearch,
-                            onRunCode: { code in
-                                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
-                                    if consoleDetent == .collapsed {
-                                        consoleDetent = preferredExpandedDetent
-                                    }
-                                }
-                                session.evaluate(code)
-                            },
-                            onOpenInEditor: { filename, code in
-                                workspace.createFile(named: filename, initialContent: code)
-                                if consoleDetent == .full {
-                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
-                                        consoleDetent = .half
-                                    }
-                                }
-                            },
-                            onClose: {
-                                showTutorials = false
+                                docsLookupRequest = nil
                             }
                         )
                     }
                     .modifier(
-                        CanvasSheetModifier(store: session.uiStore) { code in
-                            session.evaluate(code)
+                        CanvasSheetModifier(store: session.uiStore) { xt in
+                            session.executeXT(xt)
                         }
                     )
                     .onAppear {
@@ -248,9 +224,37 @@ struct ContentView: View {
         }
         .onAppear {
             handlePendingStandaloneLaunch()
+            handlePendingLearningActions()
         }
         .onChange(of: launchRouter.pendingFilename) { _ in
             handlePendingStandaloneLaunch()
+        }
+        .onChange(of: learningRouter.pendingRun) { _ in
+            handlePendingLearningActions()
+        }
+        .onChange(of: learningRouter.pendingEdit) { _ in
+            handlePendingLearningActions()
+        }
+    }
+
+    private func handlePendingLearningActions() {
+        if let runReq = learningRouter.pendingRun {
+            learningRouter.pendingRun = nil
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                if consoleDetent == .collapsed {
+                    consoleDetent = preferredExpandedDetent
+                }
+            }
+            session.evaluate(runReq.code)
+        }
+        if let editReq = learningRouter.pendingEdit {
+            learningRouter.pendingEdit = nil
+            workspace.createFile(named: editReq.filename, initialContent: editReq.code)
+            if consoleDetent == .full {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                    consoleDetent = .half
+                }
+            }
         }
     }
 
@@ -336,8 +340,8 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
             .background(Color(uiColor: .secondarySystemBackground))
 
             if consoleDetent != .collapsed {
@@ -353,35 +357,35 @@ struct ContentView: View {
         .frame(
             height: consoleDetent == .collapsed
                 ? nil
-                : (consoleDetent == .full ? totalHeight : max(240, totalHeight * 0.45))
+                : (consoleDetent == .full ? totalHeight : max(200, totalHeight * 0.44))
         )
         .background(Color(uiColor: .systemBackground))
     }
 
     private var stackBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Text("<\(session.stack.count)>")
-                .font(.system(.caption, design: .monospaced).weight(.semibold))
+                .font(.system(.caption2, design: .monospaced).weight(.semibold))
                 .foregroundColor(.secondary)
-                .padding(.leading, 12)
+                .padding(.leading, 10)
 
             if session.stack.isEmpty {
                 Text("stack empty")
-                    .font(.system(.caption, design: .monospaced))
+                    .font(.system(.caption2, design: .monospaced))
                     .foregroundColor(.secondary.opacity(0.7))
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 5)
                 Spacer()
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         ForEach(Array(session.stack.enumerated()), id: \.offset) { index, value in
                             Text(session.formatCell(value))
                                 .font(
-                                    .system(.caption, design: .monospaced).weight(
+                                    .system(.caption2, design: .monospaced).weight(
                                         index == session.stack.count - 1 ? .semibold : .regular)
                                 )
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
                                 .background(
                                     index == session.stack.count - 1
                                         ? Color.accentColor.opacity(0.18)
@@ -390,11 +394,11 @@ struct ContentView: View {
                                 .foregroundColor(
                                     index == session.stack.count - 1 ? .accentColor : .primary
                                 )
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         }
                     }
-                    .padding(.vertical, 6)
-                    .padding(.trailing, 12)
+                    .padding(.vertical, 4)
+                    .padding(.trailing, 10)
                 }
             }
         }
@@ -429,31 +433,31 @@ struct ContentView: View {
 
     private var quickKeyBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 ForEach(quickTokens, id: \.self) { token in
                     Button {
                         appendToken(token)
                     } label: {
                         Text(token)
-                            .font(.system(.caption, design: .monospaced).weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
+                            .font(.system(.caption2, design: .monospaced).weight(.medium))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
                             .background(Color.secondary.opacity(0.12))
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
         }
         .background(Color(uiColor: .secondarySystemBackground))
     }
 
     private var inputBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Text(session.isCompiling ? "..." : "ok>")
-                .font(.system(.body, design: .monospaced).weight(.semibold))
+                .font(.system(.callout, design: .monospaced).weight(.semibold))
                 .foregroundColor(session.isCompiling ? .orange : .accentColor)
 
             CodeTextField(
@@ -462,7 +466,7 @@ struct ContentView: View {
                 isFocused: $isInputFocused,
                 onSubmit: submitInput
             )
-            .frame(height: 28)
+            .frame(height: 26)
 
             if !session.history.isEmpty {
                 Menu {
@@ -474,18 +478,19 @@ struct ContentView: View {
                     }
                 } label: {
                     Image(systemName: "clock.arrow.circlepath")
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
             }
 
             Button(action: submitInput) {
                 Image(systemName: "arrow.up.circle.fill")
-                    .font(.title2)
+                    .font(.title3)
             }
             .disabled(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .background(Color(uiColor: .secondarySystemBackground))
     }
 
@@ -559,7 +564,7 @@ private struct TranscriptRow: View {
 
 private struct CanvasSheetModifier: ViewModifier {
     @ObservedObject var store: ShmorthUIStore
-    var onAction: (String) -> Void
+    var onAction: (Int64) -> Void
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $store.isPresented) {

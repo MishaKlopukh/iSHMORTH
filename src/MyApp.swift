@@ -37,6 +37,10 @@ struct MyApp: App {
         WindowGroup(id: "standalone-app", for: String.self) { $filename in
             StandaloneAppWindow(filename: filename)
         }
+
+        WindowGroup("Shmorth Book & Lab", id: "learning-center") {
+            LearningCenterWindow(isInlineFullWindow: false)
+        }
     }
 }
 
@@ -52,8 +56,8 @@ struct StandaloneAppWindow: View {
             onExitStandalone: {
                 dismiss()
             },
-            onAction: { code in
-                session.evaluate(code)
+            onAction: { xt in
+                session.executeXT(xt)
             }
         )
         .onAppear {

@@ -72,7 +72,7 @@ private func resolveMethod(on target: AnyObject, selector: Selector) -> Method? 
 func registerShmorthObjCPrimitives(
     on vm: ShmorthVM,
     store: ShmorthObjCStore,
-    runAction: @escaping @MainActor (String) -> Void
+    runAction: @escaping @MainActor (Int64) -> Void
 ) {
     guard let objc = makeVocabulary(
         "OBJC",
@@ -545,37 +545,37 @@ func registerShmorthObjCPrimitives(
         try vm.push(out)
     }
 
-    vm.define("MAKE-BLOCK0", doc: "( action -- handle ) Create an Objective-C ()->Void block invoking Shmorth action", in: objc) { vm in
-        let action = try vm.popString()
+    vm.define("MAKE-BLOCK0", doc: "( xt -- handle ) Create an Objective-C ()->Void block invoking Shmorth xt", in: objc) { vm in
+        let xt = try vm.pop()
         let block: @convention(block) () -> Void = {
             Task { @MainActor in
-                runAction(action)
+                if xt != 0 { runAction(xt) }
             }
         }
         let h = MainActor.assumeIsolated { store.retain(block as AnyObject) }
         try vm.push(h)
     }
 
-    vm.define("MAKE-BLOCK-STR", doc: "( action -- handle ) Create an Objective-C (NSString?)->Void block passing string in LAST-ARG", in: objc) { vm in
-        let action = try vm.popString()
+    vm.define("MAKE-BLOCK-STR", doc: "( xt -- handle ) Create an Objective-C (NSString?)->Void block passing string in LAST-ARG", in: objc) { vm in
+        let xt = try vm.pop()
         let block: @convention(block) (NSString?) -> Void = { arg in
             let text = (arg as String?) ?? ""
             Task { @MainActor in
                 store.lastBlockString = text
-                runAction(action)
+                if xt != 0 { runAction(xt) }
             }
         }
         let h = MainActor.assumeIsolated { store.retain(block as AnyObject) }
         try vm.push(h)
     }
 
-    vm.define("MAKE-BLOCK-INT", doc: "( action -- handle ) Create an Objective-C (NSInteger)->Void block passing int in LAST-INT", in: objc) { vm in
-        let action = try vm.popString()
+    vm.define("MAKE-BLOCK-INT", doc: "( xt -- handle ) Create an Objective-C (NSInteger)->Void block passing int in LAST-INT", in: objc) { vm in
+        let xt = try vm.pop()
         let block: @convention(block) (Int) -> Void = { arg in
             let val = Int64(arg)
             Task { @MainActor in
                 store.lastBlockInt = val
-                runAction(action)
+                if xt != 0 { runAction(xt) }
             }
         }
         let h = MainActor.assumeIsolated { store.retain(block as AnyObject) }

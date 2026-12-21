@@ -354,22 +354,24 @@ struct TutorialDetailBody: View {
                     Divider()
                         .padding(.top, 4)
 
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         Button {
                             onRunCode(tutorial.combinedCode)
                         } label: {
-                            Label("Run All in Console", systemImage: "play.fill")
-                                .frame(maxWidth: .infinity)
+                            Label("Run All", systemImage: "play.fill")
                         }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
 
                         Button {
                             onOpenInEditor(tutorial.filename, tutorial.combinedCode)
                         } label: {
                             Label("Open All in Editor", systemImage: "square.and.pencil")
-                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
+                        .controlSize(.small)
+
+                        Spacer()
                     }
                 }
             }

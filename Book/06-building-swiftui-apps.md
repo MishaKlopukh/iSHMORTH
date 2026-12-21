@@ -13,7 +13,7 @@ Every `UI` app follows a simple four-part lifecycle:
 2. **Construct Containers & Controls:**
    - **Container openers** (`VSTACK`, `HSTACK`, `ZSTACK`, `SCROLL`, `HSCROLL`, `FORM`, `LIST`, `TABVIEW`, `SECTION`, `DISCLOSURE`, `MENU`, `NAV-LINK`) push a new container frame onto an internal container stack. Every widget created afterward becomes a child of that container until **`END`** pops and closes it!
    - **Control constructors** (`HEADER`, `TEXT`, `BUTTON`, `FIELD`, `TOGGLE`, `SLIDER`, `STEPPER`, `PICKER`, ...) append a node to the currently open container (or root view if none is open) and **push that node's unique `Int64` `id` (`1`, `2`, `3`, ...) onto the Data Stack**.
-3. **Wire Reactive Callbacks (`action` strings):** Interactive controls accept a Shmorth code string (typically the name of a handler word like `S" ON-SAVE"`). Whenever the user taps a button, slides a slider, flips a toggle, or submits a text field, iSHMORTH evaluates that Shmorth string on the main thread!
+3. **Wire Reactive Callbacks (`xt` execution tokens):** Interactive controls accept an **execution token (`xt`)** — obtained via `' HANDLER` at top level, `['] HANDLER` inside `: ... ;`, or `:NONAME ... ;` inline (`0` for no callback). Whenever the user taps a button, slides a slider, flips a toggle, or submits a text field, iSHMORTH executes that `xt` directly on the main thread with zero runtime parsing overhead!
 4. **Present (`SHOW`):** `SHOW` opens the SwiftUI Canvas sheet (note: when launched via **Launch in App Window** or a Home Screen `ishmorth://run?file=...` shortcut, your UI is already full-screen!).
 
 Let's see the entire reactive loop in a clean 26-line counter app (note that scratch buffers like `fmt-buf` are always allocated once at top level outside colon definitions so `HERE` never grows on button taps):
@@ -41,9 +41,9 @@ VSTACK
     S" Count: 0" TEXT DUP lbl-id !
         28 S>F SET-FONT-SIZE
     HSTACK
-        S" -1"    S" DEC-COUNT" BUTTON DROP
-        S" Reset" S" RST-COUNT" BUTTON DROP
-        S" +1"    S" INC-COUNT" BUTTON DROP
+        S" -1"    ' DEC-COUNT BUTTON DROP
+        S" Reset" ' RST-COUNT BUTTON DROP
+        S" +1"    ' INC-COUNT BUTTON DROP
     END
 END
 
@@ -96,8 +96,8 @@ TABVIEW
             S" Home" HEADER DROP
             SPACER
             S" Actions" MENU
-                S" Light Haptic"   S" LIGHT"   BUTTON DROP
-                S" Success Haptic" S" SUCCESS" BUTTON DROP
+                S" Light Haptic"   ' LIGHT   BUTTON DROP
+                S" Success Haptic" ' SUCCESS BUTTON DROP
             END
         END
         DIVIDER
@@ -127,8 +127,8 @@ Every control constructor below **pushes its `id` (`Int64`)** onto the Data Stac
 
 ### Display & Media Views
 
-- `HEADER ( cstr -- id )`: Bold `.title2` heading label.
-- `TEXT ( cstr -- id )`: Standard `.body` text label (wraps multi-line strings containing `\n` automatically!).
+- `HEADER ( cstr -- id )`: Bold `.headline` heading label (sized cleanly for both compact iPhone and wide iPad/Mac layouts).
+- `TEXT ( cstr -- id )`: Standard `.subheadline` text label (wraps multi-line strings containing `\n` automatically!).
 - `LABEL ( title sf-symbol -- id )`: Paired text + SF Symbol (`SwiftUI.Label`, e.g., `S" Wi-Fi" S" wifi" LABEL`).
 - `ICON ( sf-symbol -- id )`: Standalone SF Symbol icon (`S" bolt.fill" ICON`).
 - `SHAPE ( kind fw fh color -- id )`: Filled vector shape (`kind` is `"rect"`, `"round"`/`"rounded"`, `"circle"`, `"capsule"`, or `"ellipse"`). Pass `0 S>F` for width or height to let it flex!
@@ -140,18 +140,18 @@ Every control constructor below **pushes its `id` (`Int64`)** onto the Data Stac
 
 ### Interactive Input Controls
 
-| Control Word | Stack Effect | How Callback & State Reading Work |
+| Control Word | Stack Effect | How `xt` Callback & State Reading Work |
 | --- | --- | --- |
-| `BUTTON` | `( label action -- id )` | Evaluates `action` on tap |
-| `TOGGLE` | `( label flag -- id )` | Initial state `-1`/`0`. Attach callback with `TOGGLE-ACTION ( id action -- )`. Read/write with `GET-FLAG` / `SET-FLAG`. |
-| `SLIDER` | `( label fmin fmax fval -- id )` | Shows live value badge. Attach callback with `SLIDER-ACTION ( id action -- )`. Read/write with `GET-VAL` / `SET-VAL`. |
-| `FIELD` | `( placeholder -- id )` | Single-line rounded text field. Attach submit callback with `FIELD-ACTION ( id action -- )`. Read/write with `GET-TEXT` / `SET-TEXT`. |
+| `BUTTON` | `( label xt -- id )` | Compact `.borderedProminent` button executing `xt` on tap (`' WORD`, `['] WORD`, or `:NONAME ... ;`; `0` = no-op). |
+| `TOGGLE` | `( label flag -- id )` | Initial state `-1`/`0`. Attach callback with `TOGGLE-ACTION ( id xt -- )`. Read/write with `GET-FLAG` / `SET-FLAG`. |
+| `SLIDER` | `( label fmin fmax fval -- id )` | Shows live value badge. Attach callback with `SLIDER-ACTION ( id xt -- )`. Read/write with `GET-VAL` / `SET-VAL`. |
+| `FIELD` | `( placeholder -- id )` | Single-line rounded text field. Attach submit callback with `FIELD-ACTION ( id xt -- )`. Read/write with `GET-TEXT` / `SET-TEXT`. |
 | `SECURE-FIELD` | `( placeholder -- id )` | Masked password input. Attach submit callback with `FIELD-ACTION`. Read/write with `GET-TEXT` / `SET-TEXT`. |
-| `TEXT-EDITOR` | `( initialText -- id )` | Multi-line scrollable text editor (`minHeight: 100`). Read/write with `GET-TEXT` / `SET-TEXT`. |
-| `STEPPER` | `( label min max val action -- id )` | Integer `+`/`-` stepper (`action` can be `S" "` for none). Read/write with `GET-INT` / `SET-INT`. |
-| `PICKER` | `( label csvOptions idx action -- id )` | Comma-separated options (e.g. `S" Low,Medium,High"`), 0-based `idx`. Read/write selected index with `GET-INT` / `SET-INT`. |
-| `DATE-PICKER` | `( label action -- id )` | Native calendar/time picker. Read/write Unix epoch seconds (`double`) with `GET-DATE` / `SET-DATE`. |
-| `COLOR-PICKER` | `( label hex action -- id )` | System color wheel! Read selected `#RRGGBB` string with `GET-COLOR ( id -- hex )`. |
+| `TEXT-EDITOR` | `( initialText -- id )` | Multi-line scrollable text editor (`minHeight: 88`). Read/write with `GET-TEXT` / `SET-TEXT`. |
+| `STEPPER` | `( label min max val xt -- id )` | Integer `+`/`-` stepper (`xt` can be `0` for none). Read/write with `GET-INT` / `SET-INT`. |
+| `PICKER` | `( label csvOptions idx xt -- id )` | Comma-separated options (e.g. `S" Low,Medium,High"`), 0-based `idx`, callback `xt` (`0` for none). Read/write selected index with `GET-INT` / `SET-INT`. |
+| `DATE-PICKER` | `( label xt -- id )` | Native calendar/time picker (`xt` or `0`). Read/write Unix epoch seconds (`double`) with `GET-DATE` / `SET-DATE`. |
+| `COLOR-PICKER` | `( label hex xt -- id )` | System color wheel (`xt` or `0`)! Read selected `#RRGGBB` string with `GET-COLOR ( id -- hex )`. |
 
 Plus modal alerts (pushes nothing):
 - `ALERT ( title message -- )`: Presents a native SwiftUI `.alert` dialog over the Canvas with an **OK** button.
@@ -194,7 +194,7 @@ Anywhere a `UI` or `CANVAS` word asks for a `color` string, you can pass either:
 5. **Visibility & Interactivity:** `SET-OPACITY ( id falpha -- )`, `SET-HIDDEN ( id flag -- )`, `SET-DISABLED ( id flag -- )`
 6. **Border & Drop Shadow:** `SET-BORDER ( id color fwidth -- )` and `SET-SHADOW ( id color fradius fx fy -- )`
 7. **2D Transforms:** `SET-ROTATE ( id fdegrees -- )`, `SET-SCALE ( id fscale -- )`, `SET-OFFSET ( id fx fy -- )`
-8. **Custom Tap Gesture:** `TAP-ACTION ( id action -- )` (makes *any* text, icon, shape, or image tappable!)
+8. **Custom Tap Gesture:** `TAP-ACTION ( id xt -- )` (makes *any* text, icon, shape, or image tappable; pass `0` to clear!)
 
 ```forth
 ALSO STRING ALSO FLOAT ALSO HAPTIC ALSO UI
@@ -211,7 +211,7 @@ S" Tap This Badge!" TEXT
     DUP 14 S>F SET-RADIUS
     DUP S" #818CF8" 2 S>F SET-BORDER
     DUP S" black" 8 S>F 0 S>F 4 S>F SET-SHADOW
-    S" MEDIUM  S\" Tapped!\" S\" Custom TAP-ACTION works on any node.\" ALERT" TAP-ACTION
+    :NONAME MEDIUM  S" Tapped!" S" Custom TAP-ACTION works on any node." ALERT ; TAP-ACTION
 
 SHOW
 ```

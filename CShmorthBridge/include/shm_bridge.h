@@ -25,6 +25,16 @@ void shm_register_builtins(shm_ctx *c);
  */
 int shm_eval_capture(shm_ctx *c, const char *src, char **out_buf, size_t *out_len);
 
+/**
+ * Validates and executes an execution token `xt` (`word *` allocated in `c`'s
+ * dictionary heap; `0` is treated as a no-op) while capturing all output
+ * written to `c->out` into `*out_buf` (with length `*out_len`).
+ * The caller must `free(*out_buf)` when non-NULL.
+ *
+ * Returns the shmorth eval status code (`OK` == 0 on success).
+ */
+int shm_exec_capture(shm_ctx *c, cell xt, char **out_buf, size_t *out_len);
+
 #ifdef __cplusplus
 }
 #endif

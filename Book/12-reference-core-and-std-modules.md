@@ -1,13 +1,13 @@
 # Chapter 12: Complete Word Reference — Core (`FORTH`) & Standard Modules
 > Part V: Low-Level Word Encyclopedia — Every word in FORTH, VOCABULARY, USER, CONIO, FILEIO, FLOAT, STRING, ARRAY, BLOCK, DEBUG, DECOMP, THREADS, ASYNC, TIMER (C), RAND, REGEX, NET (C), HTTP, JSON, SYSTEM, and DL
 
-This chapter documents every primitive and compiled word in the Shmorth core (`shm_core`, registered in `FORTH`) and all 18 standard C and Shmorth modules (`279` words total, plus the `VOCABULARY` and `USER` namespaces). Every entry specifies the exact stack effect, flags (`IMM` = `F_IMM`, `Compile-only` = raises `ERR_COMPILE_ONLY` when `STATE == 0`), low-level C semantics, error conditions, and usage examples.
+This chapter documents every primitive and compiled word in the Shmorth core (`shm_core`, registered in `FORTH`) and all 18 standard C and Shmorth modules (`280` words total, plus the `VOCABULARY` and `USER` namespaces). Every entry specifies the exact stack effect, flags (`IMM` = `F_IMM`, `Compile-only` = raises `ERR_COMPILE_ONLY` when `STATE == 0`), low-level C semantics, error conditions, and usage examples.
 
 ---
 
-## 12.1 Core Vocabulary (`FORTH` — 129 Words)
+## 12.1 Core Vocabulary (`FORTH` — 130 Words)
 
-`FORTH` is always the root vocabulary (`c->vocabs`) and sits at the bottom of the default search order so its 129 primitives are available everywhere without `ALSO`.
+`FORTH` is always the root vocabulary (`c->vocabs`) and sits at the bottom of the default search order so its 130 primitives are available everywhere without `ALSO`.
 
 ### A. Data Stack Manipulation (19 Words)
 
@@ -103,11 +103,12 @@ This chapter documents every primitive and compiled word in the Shmorth core (`s
 | `,` | `( x -- )` | — | Appends 64-bit cell `x` at `c->hp++` (`ERR_HEAP_OVER` if full). |
 | `C,` | `( c -- )` | — | Writes 1 byte `(unsigned char)c` at `c->hp` and advances `c->hp` by **1 byte** (if using `C,`, align `c->hp` before subsequent cell allocations). |
 
-### F. Defining Words, Execution Tokens & Metaprogramming (19 Words)
+### F. Defining Words, Execution Tokens & Metaprogramming (20 Words)
 
 | Word | Stack Effect | Flags | Low-Level Semantics |
 | --- | --- | --- | --- |
 | `:` | `( "name" -- )` | — | Parses `name` (`ERR_SYNTAX` on EOF), allocates `shm_docol` word flagged `F_HIDDEN` in `c->current`, sets `c->state = 1`. |
+| `:NONAME` | `( -- xt )` | — | Allocates an unlinked anonymous `shm_docol` word (`name == NULL`), pushes `(cell)w` onto Data Stack, and sets `c->state = 1` until `;` compiles its `0` terminator. |
 | `;` | `( -- )` | `IMM` | Compile-only (`ERR_COMPILE_ONLY`). Compiles `0` (`NULL` sentinel), clears `F_HIDDEN` on `c->current->head`, sets `c->state = 0`. |
 | `IMMEDIATE` | `( -- )` | — | Sets `F_IMM` (`1`) on `c->current->head` so it executes even during compilation. |
 | `CREATE` | `( "name" -- )` | — | Parses `name`, allocates `p_dodoes` word in `c->current`, compiles `0` into `body[0]` (`DOES>` slot); user data begins at `body[1]` (`HERE`). |

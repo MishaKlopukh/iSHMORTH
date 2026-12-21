@@ -90,12 +90,13 @@ PREVIOUS
 
 ---
 
-## 4.2 Execution Tokens (`'`, `[']`, `EXECUTE`, `FIND`) & `EVALUATE`
+## 4.2 Execution Tokens (`'`, `[']`, `:NONAME`, `EXECUTE`, `FIND`) & `EVALUATE`
 
-In Shmorth, functions are first-class values! An **execution token (`xt`)** is simply the 64-bit memory pointer to a word's `struct word` dictionary entry:
+In Shmorth, functions are first-class values! An **execution token (`xt`)** is simply the 64-bit memory pointer to a word's `struct word` entry — and every callback in iSHMORTH (`UI` buttons/controls, `TIMER`s, `NET` requests, `LIFECYCLE` hooks, pickers, and `OBJC` blocks) takes an `xt` directly (`0` means no callback):
 
 - `' name` (*"tick"*, used in **Interpret Mode**): Parses `name` and pushes its `xt` (`ERR_UNDEF` if not found).
 - `['] name` (*"bracket-tick"*, immediate — used **inside `: ... ;`**): Resolves `name` at compile time and compiles its `xt` as a literal!
+- `:NONAME ( -- xt )`: Starts an **anonymous colon definition** without parsing a name or linking into the current vocabulary! It pushes the new anonymous word's `xt` onto the Data Stack and enters compile state (`STATE = 1`) until `;` finishes compiling its body.
 - `EXECUTE ( xt -- )`: Pops an `xt` and runs it (`0` is safely ignored as a no-op).
 - `FIND ( cstr -- xt 1 | xt -1 | cstr 0 )`: Dynamically looks up a C string at runtime! Returns `( xt 1 )` if immediate, `( xt -1 )` if normal, or `( cstr 0 )` if undefined.
 - `EVALUATE ( cstr -- )`: Invokes the full Shmorth interpreter/compiler on any C string at runtime!
@@ -108,6 +109,9 @@ In Shmorth, functions are first-class values! An **execution token (`xt`)** is s
 
 5 ' DOUBLE APPLY-TWICE . CR    \ 20
 5 ' TRIPLE APPLY-TWICE . CR    \ 45
+
+\ Anonymous lambda via :NONAME (pushes its xt right onto the stack!)
+10 :NONAME 3 * 1+ ; EXECUTE . CR   \ 31
 
 \ Dispatch table built with CREATE and '
 ALSO ARRAY
@@ -289,3 +293,10 @@ Every `UI` control word (`TEXT`, `HEADER`, `BUTTON`, `FIELD`, `SLIDER`, `STEPPER
 ### Idiom 3: Verify Stack Balance (`DEPTH`)
 
 Every callback word (`: ON-TAP ( -- ) ... ;`) should have net stack effect `( -- )` — leaving zero stray items behind! During development, check the Console's `<N>` badge after clicking your UI buttons; if `<N>` grows on every tap (`<1>`, `<2>`, `<3>`), a missing `DROP` (for example after `S!`, `S+`, `EXEC`, `OPEN`, or `BUTTON`) is leaking a cell per click.
+
+### Idiom 4: Passing Execution Tokens (`'`, `[']`, `:NONAME`, and `0`) to Callbacks
+
+All callbacks in `UI`, `TIMER`, `NET`, `LIFECYCLE`, `DOCPICKER`, `PHOTOS`, `CAMERA`, and `OBJC` accept type-checked **execution tokens (`xt`)** rather than fragile code strings:
+- **At top level (Interpret Mode):** Use `' HANDLER` (e.g. `S" Save" ' ON-SAVE BUTTON DROP`) or an inline anonymous definition (`S" +1" :NONAME 1 count +! ; BUTTON DROP`).
+- **Inside a `: ... ;` colon definition (Compile Mode):** Always use **`['] HANDLER`** (compile-time bracket-tick, e.g. `: START-POLL 1 S>F ['] POLL EVERY timer-id ! ;`)! Using bare `'` inside `: ... ;` would execute `' `'s runtime parser when `START-POLL` is called instead of resolving `POLL` at compile time.
+- **Optional / Clearing Callbacks:** Pass **`0`** whenever a control or hook doesn't need a callback (e.g. `S" Qty" 0 10 1 0 STEPPER`, `my-id 0 TAP-ACTION`, or `0 ON-FOREGROUND`).

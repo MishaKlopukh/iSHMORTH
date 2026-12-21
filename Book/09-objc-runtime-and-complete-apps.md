@@ -57,7 +57,7 @@ dict S" author" DICT-GET NS->STR TYPE CR     \ Ada Lovelace
 dict S" year"   DICT-GET NS->INT . CR        \ 1815
 
 \ 2. Objective-C Block Trampoline (() -> Void)
-S" .\" Hello from an Objective-C @convention(block)!\" CR" MAKE-BLOCK0 CONSTANT blk
+:NONAME ." Hello from an Objective-C @convention(block)!" CR ; MAKE-BLOCK0 CONSTANT blk
 blk CALL-BLOCK0
 
 CLEAR   \ releases dict, name-ns, year-ns, blk in one shot!
@@ -142,15 +142,15 @@ S" Quick Split" TITLE
 VSTACK
     S" Bill & Tip Splitter" HEADER DROP
     S" Enter bill (e.g. 64.50)" FIELD DUP bill-id !
-        S" REFRESH-BILL" FIELD-ACTION
+        ' REFRESH-BILL FIELD-ACTION
     S" Tip %" 0 S>F 35 S>F 18 S>F SLIDER DUP tip-id !
-        S" REFRESH-BILL" SLIDER-ACTION
+        ' REFRESH-BILL SLIDER-ACTION
     S" People" 1 S>F 10 S>F 2 S>F SLIDER DUP split-id !
-        S" REFRESH-BILL" SLIDER-ACTION
+        ' REFRESH-BILL SLIDER-ACTION
     DIVIDER
     S" Each Person Pays: $0.00" HEADER DUP summary-id !
         S" accent" SET-FG
-    S" Reset Defaults" S" ON-RESET" BUTTON DROP
+    S" Reset Defaults" ' ON-RESET BUTTON DROP
 END
 
 REFRESH-BILL
@@ -187,8 +187,8 @@ ALSO CHART
 : SHOW-HYDRATION-CHART ( -- )
     CLEAR
     S" Hydration Today" TITLE
-    S"Logged" GET-CUPS S>F BAR
-    S"Goal"   8 S>F BAR
+    S" Logged" GET-CUPS S>F BAR
+    S" Goal"   8 S>F BAR
     SHOW ;
 PREVIOUS
 
@@ -198,11 +198,11 @@ TABVIEW
     VSTACK
         S" Daily Water" HEADER DROP
         S" Goal: 8 cups" GET-CUPS S>F 8 S>F PROGRESS DUP prog-id ! DROP
-        S" Cups" 0 16 GET-CUPS S" ON-STEP-CUPS" STEPPER DUP cups-id ! DROP
+        S" Cups" 0 16 GET-CUPS ' ON-STEP-CUPS STEPPER DUP cups-id ! DROP
     END
     VSTACK
         S" Analytics" HEADER DROP
-        S" Open Swift Chart" S" SHOW-HYDRATION-CHART" BUTTON DROP
+        S" Open Swift Chart" ' SHOW-HYDRATION-CHART BUTTON DROP
     END
 END
 REFRESH-HYDRATION

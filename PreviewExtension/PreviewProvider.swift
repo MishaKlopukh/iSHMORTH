@@ -19,7 +19,7 @@ final class PreviewProvider: QLPreviewProvider, @unchecked Sendable {
     }
 
     private static let keywords: Set<String> = [
-        ":", ";", "IF", "ELSE", "THEN", "BEGIN", "UNTIL", "WHILE", "REPEAT",
+        ":", ":NONAME", ";", "IF", "ELSE", "THEN", "BEGIN", "UNTIL", "WHILE", "REPEAT",
         "DO", "?DO", "LOOP", "+LOOP", "I", "J", "LEAVE", "EXIT", "RECURSE",
         "IMMEDIATE", "CREATE", "DOES>", "VARIABLE", "CONSTANT", "VOCABULARY",
         "DEFINITIONS", "ONLY", "ALSO", "PREVIOUS", "ABORT", "QUIT", "EVALUATE"

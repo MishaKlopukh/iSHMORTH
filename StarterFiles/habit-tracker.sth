@@ -65,14 +65,14 @@ TABVIEW
         S" Overall Progress: 0%" TEXT DUP summary-id ! DROP
         S" Daily Completion" 0 S>F 1 S>F PROGRESS DUP bar-id ! DROP
         DIVIDER
-        S" Water (cups)" 0 8 S" habit_water" LOAD-COUNT S" ON-WATER" STEPPER DUP water-id ! DROP
-        S" Walk (10m)"   0 6 S" habit_steps" LOAD-COUNT S" ON-STEPS" STEPPER DUP steps-id ! DROP
-        S" Read (15m)"   0 4 S" habit_read"  LOAD-COUNT S" ON-READ"  STEPPER DUP read-id ! DROP
+        S" Water (cups)" 0 8 S" habit_water" LOAD-COUNT ' ON-WATER STEPPER DUP water-id ! DROP
+        S" Walk (10m)"   0 6 S" habit_steps" LOAD-COUNT ' ON-STEPS STEPPER DUP steps-id ! DROP
+        S" Read (15m)"   0 4 S" habit_read"  LOAD-COUNT ' ON-READ  STEPPER DUP read-id ! DROP
     END
     VSTACK
         S" Insights" HEADER DROP
-        S" View Bar Chart"   S" SHOW-CHART" BUTTON DROP
-        S" Remind Me in 10s" S" REMIND-ME"  BUTTON DROP
+        S" View Bar Chart"   ' SHOW-CHART BUTTON DROP
+        S" Remind Me in 10s" ' REMIND-ME  BUTTON DROP
     END
 END
 

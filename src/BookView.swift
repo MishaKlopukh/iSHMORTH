@@ -365,7 +365,7 @@ enum BookLoader {
     }
 }
 
-// MARK: - Unified Learning Center Sheet (Book + Tutorials + Stack Lab + Challenges)
+// MARK: - Full-Window Learning Center Router & Window (Book + Tutorials + Stack Lab + Challenges)
 
 enum LearningTab: String, CaseIterable {
     case book = "Book"
@@ -374,16 +374,72 @@ enum LearningTab: String, CaseIterable {
     case challenges = "Challenges"
 }
 
-struct LearningCenterSheet: View {
-    var initialTab: LearningTab = .book
-    var initialBookChapterFilename: String? = nil
-    var initialBookSearch: String = ""
-    var onRunCode: (String) -> Void
-    var onOpenInEditor: (String, String) -> Void
-    var onClose: () -> Void
+@MainActor
+final class ShmorthLearningRouter: ObservableObject {
+    static let shared = ShmorthLearningRouter()
 
+    struct PendingRunRequest: Identifiable, Equatable {
+        let id = UUID()
+        let code: String
+    }
+
+    struct PendingEditRequest: Identifiable, Equatable {
+        let id = UUID()
+        let filename: String
+        let code: String
+    }
+
+    @Published var activeTab: LearningTab = .book
+    @Published var activeChapterFilename: String? = nil
+    @Published var activeSearchQuery: String = ""
+    @Published var requestRevision: Int = 0
+    @Published var isInlineFullWindowActive: Bool = false
+
+    @Published var pendingRun: PendingRunRequest? = nil
+    @Published var pendingEdit: PendingEditRequest? = nil
+
+    func open(
+        tab: LearningTab = .book,
+        chapterFilename: String? = nil,
+        searchQuery: String = "",
+        openWindow: OpenWindowAction
+    ) {
+        activeTab = tab
+        activeChapterFilename = chapterFilename
+        activeSearchQuery = searchQuery
+        requestRevision &+= 1
+
+        if UIApplication.shared.supportsMultipleScenes {
+            openWindow(id: "learning-center")
+        } else {
+            isInlineFullWindowActive = true
+        }
+    }
+
+    func runInIDE(_ code: String) {
+        pendingRun = PendingRunRequest(code: code)
+        if isInlineFullWindowActive {
+            isInlineFullWindowActive = false
+        }
+    }
+
+    func openInIDEEditor(filename: String, code: String) {
+        pendingEdit = PendingEditRequest(filename: filename, code: code)
+        if isInlineFullWindowActive {
+            isInlineFullWindowActive = false
+        }
+    }
+}
+
+struct LearningCenterWindow: View {
+    var isInlineFullWindow: Bool = false
+
+    @ObservedObject private var router = ShmorthLearningRouter.shared
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
+
     @State private var selectedTab: LearningTab = .book
+    @State private var showSidebar: Bool = true
     @StateObject private var labModel = StackLabModel()
 
     @State private var chapters: [BookChapter] = []
@@ -395,109 +451,119 @@ struct LearningCenterSheet: View {
 
     @AppStorage("lastBookChapterID") private var lastBookChapterID: String = ""
 
-    var body: some View {
-        VStack(spacing: 0) {
-            topHeaderBar
-            tabPickerBar
-            Divider()
+    private var isRegularWidth: Bool {
+        horizontalSizeClass == .regular
+    }
 
-            switch selectedTab {
-            case .book:
-                bookContentView
-            case .tutorials:
-                tutorialsContentView
-            case .stackLab:
-                StackLabView(
-                    model: labModel,
-                    onRunInConsole: { code in
-                        onRunCode(code)
-                        closeSheet()
-                    },
-                    onOpenInEditor: { name, code in
-                        onOpenInEditor(name, code)
-                        closeSheet()
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if !isRegularWidth {
+                    compactModePickerBar
+                    Divider()
+                }
+
+                switch selectedTab {
+                case .book:
+                    bookContentView
+                case .tutorials:
+                    tutorialsContentView
+                case .stackLab:
+                    StackLabView(
+                        model: labModel,
+                        onRunInConsole: { code in
+                            router.runInIDE(code)
+                        },
+                        onOpenInEditor: { name, code in
+                            router.openInIDEEditor(filename: name, code: code)
+                        }
+                    )
+                case .challenges:
+                    ChallengesListView { codeToStep in
+                        labModel.loadCode(codeToStep)
+                        selectedTab = .stackLab
                     }
-                )
-            case .challenges:
-                ChallengesListView { codeToStep in
-                    labModel.loadCode(codeToStep)
-                    selectedTab = .stackLab
+                }
+            }
+            .navigationTitle(windowNavigationTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    leadingToolbarControl
+                }
+                if isRegularWidth {
+                    ToolbarItem(placement: .principal) {
+                        Picker("Learn Mode", selection: $selectedTab) {
+                            ForEach(LearningTab.allCases, id: \.self) { tab in
+                                Text(tab.rawValue).tag(tab)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .controlSize(.small)
+                        .frame(maxWidth: 360)
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    trailingCloseControl
                 }
             }
         }
         .onAppear {
-            selectedTab = initialTab
-            if chapters.isEmpty {
-                chapters = BookLoader.loadBundledBook()
-            }
-            if tutorials.isEmpty {
-                tutorials = LiterateTutorialLoader.loadBundledTutorials()
-            }
-            if !initialBookSearch.isEmpty {
-                bookSearchQuery = initialBookSearch
-            }
-            if let targetFile = initialBookChapterFilename,
-               let match = chapters.first(where: { $0.filename == targetFile }) {
-                selectedChapter = match
+            loadBundledContentIfNeeded()
+            applyRouterRequest()
+        }
+        .onChange(of: router.requestRevision) { _ in
+            loadBundledContentIfNeeded()
+            applyRouterRequest()
+        }
+        .onChange(of: horizontalSizeClass) { newClass in
+            if newClass == .regular {
+                ensureDefaultSelectionsForSplitView()
             }
         }
     }
 
-    private var topHeaderBar: some View {
-        HStack {
-            if selectedTab == .book, selectedChapter != nil {
-                Button {
-                    selectedChapter = nil
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text("Chapters")
-                    }
-                }
-            } else if selectedTab == .tutorials, selectedTutorial != nil {
-                Button {
-                    selectedTutorial = nil
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text("Tutorials")
-                    }
-                }
-            } else {
-                Button("Close") {
-                    closeSheet()
-                }
-            }
-
-            Spacer()
-
-            Text(headerTitle)
-                .font(.headline)
-                .lineLimit(1)
-
-            Spacer()
-
-            if (selectedTab == .book && selectedChapter != nil) || (selectedTab == .tutorials && selectedTutorial != nil) {
-                Button("Close") {
-                    closeSheet()
-                }
-            } else {
-                Button("Close") {}
-                    .opacity(0)
-                    .disabled(true)
-            }
+    private func loadBundledContentIfNeeded() {
+        if chapters.isEmpty {
+            chapters = BookLoader.loadBundledBook()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Color(uiColor: .secondarySystemBackground))
+        if tutorials.isEmpty {
+            tutorials = LiterateTutorialLoader.loadBundledTutorials()
+        }
     }
 
-    private var headerTitle: String {
+    private func ensureDefaultSelectionsForSplitView() {
+        if selectedChapter == nil {
+            if !lastBookChapterID.isEmpty,
+               let saved = chapters.first(where: { $0.id == lastBookChapterID }) {
+                selectedChapter = saved
+            } else {
+                selectedChapter = chapters.first
+            }
+        }
+        if selectedTutorial == nil {
+            selectedTutorial = tutorials.first
+        }
+    }
+
+    private func applyRouterRequest() {
+        selectedTab = router.activeTab
+        bookSearchQuery = router.activeSearchQuery
+        if let targetFile = router.activeChapterFilename,
+           let match = chapters.first(where: { $0.filename == targetFile }) {
+            selectedChapter = match
+            lastBookChapterID = match.id
+        } else if isRegularWidth {
+            ensureDefaultSelectionsForSplitView()
+        }
+    }
+
+    private var windowNavigationTitle: String {
         switch selectedTab {
         case .book:
-            return selectedChapter?.title ?? "The Shmorth Book"
+            return selectedChapter?.title ?? "Shmorth Book"
         case .tutorials:
-            return selectedTutorial?.title ?? "Quick Tutorials"
+            return selectedTutorial?.title ?? "Tutorials"
         case .stackLab:
             return "Visual Stack Lab"
         case .challenges:
@@ -505,47 +571,138 @@ struct LearningCenterSheet: View {
         }
     }
 
-    private var tabPickerBar: some View {
+    @ViewBuilder
+    private var leadingToolbarControl: some View {
+        if isRegularWidth {
+            if selectedTab == .book || selectedTab == .tutorials {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showSidebar.toggle()
+                    }
+                } label: {
+                    Image(systemName: "sidebar.left")
+                        .foregroundColor(showSidebar ? .accentColor : .secondary)
+                }
+                .accessibilityLabel("Toggle Chapters Sidebar")
+            }
+        } else {
+            if selectedTab == .book, selectedChapter != nil {
+                Button {
+                    selectedChapter = nil
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "chevron.left")
+                        Text("Chapters")
+                    }
+                    .font(.subheadline)
+                }
+            } else if selectedTab == .tutorials, selectedTutorial != nil {
+                Button {
+                    selectedTutorial = nil
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "chevron.left")
+                        Text("Tutorials")
+                    }
+                    .font(.subheadline)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var trailingCloseControl: some View {
+        if isInlineFullWindow {
+            Button {
+                router.isInlineFullWindowActive = false
+            } label: {
+                Label("IDE", systemImage: "terminal")
+                    .font(.subheadline.weight(.semibold))
+            }
+        } else {
+            Button("Close") {
+                dismiss()
+            }
+            .font(.subheadline)
+        }
+    }
+
+    private var compactModePickerBar: some View {
         Picker("Learn Mode", selection: $selectedTab) {
             ForEach(LearningTab.allCases, id: \.self) { tab in
                 Text(tab.rawValue).tag(tab)
             }
         }
         .pickerStyle(.segmented)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .background(Color(uiColor: .secondarySystemBackground))
     }
 
-    // MARK: - Book Views
+    // MARK: - Book Views (Responsive Split on Regular Width, Full-Screen Push on Compact)
 
     @ViewBuilder
     private var bookContentView: some View {
-        if let chapter = selectedChapter {
-            BookChapterReaderView(
-                chapter: chapter,
-                allChapters: chapters,
-                initialFilterQuery: bookSearchQuery,
-                onSelectChapter: { next in
-                    lastBookChapterID = next.id
-                    selectedChapter = next
-                },
-                onRunCode: { code in
-                    onRunCode(code)
-                    closeSheet()
-                },
-                onStepCode: { code in
-                    labModel.loadCode(code)
-                    selectedTab = .stackLab
-                },
-                onEditCode: { code in
-                    let base = (chapter.filename as NSString).deletingPathExtension
-                    onOpenInEditor("book-\(base).sth", code)
-                    closeSheet()
+        if isRegularWidth {
+            HStack(spacing: 0) {
+                if showSidebar {
+                    bookTableOfContentsView(isSidebar: true)
+                        .frame(width: 280)
+                    Divider()
                 }
-            )
+
+                if let chapter = selectedChapter ?? chapters.first {
+                    BookChapterReaderView(
+                        chapter: chapter,
+                        allChapters: chapters,
+                        initialFilterQuery: bookSearchQuery,
+                        onSelectChapter: { next in
+                            lastBookChapterID = next.id
+                            selectedChapter = next
+                        },
+                        onRunCode: { code in
+                            router.runInIDE(code)
+                        },
+                        onStepCode: { code in
+                            labModel.loadCode(code)
+                            selectedTab = .stackLab
+                        },
+                        onEditCode: { code in
+                            let base = (chapter.filename as NSString).deletingPathExtension
+                            router.openInIDEEditor(filename: "book-\(base).sth", code: code)
+                        }
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Spacer()
+                }
+            }
         } else {
-            bookTableOfContentsView
+            if let chapter = selectedChapter {
+                BookChapterReaderView(
+                    chapter: chapter,
+                    allChapters: chapters,
+                    initialFilterQuery: bookSearchQuery,
+                    onSelectChapter: { next in
+                        lastBookChapterID = next.id
+                        selectedChapter = next
+                    },
+                    onRunCode: { code in
+                        router.runInIDE(code)
+                    },
+                    onStepCode: { code in
+                        labModel.loadCode(code)
+                        selectedTab = .stackLab
+                    },
+                    onEditCode: { code in
+                        let base = (chapter.filename as NSString).deletingPathExtension
+                        router.openInIDEEditor(filename: "book-\(base).sth", code: code)
+                    }
+                )
+            } else {
+                bookTableOfContentsView(isSidebar: false)
+            }
         }
     }
 
@@ -568,12 +725,14 @@ struct LearningCenterSheet: View {
         return grouped
     }
 
-    private var bookTableOfContentsView: some View {
+    private func bookTableOfContentsView(isSidebar: Bool) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
+                    .font(.caption)
                     .foregroundColor(.secondary)
-                TextField("Search all 14 chapters & 569 words...", text: $bookSearchQuery)
+                TextField("Search 14 chapters & 570 words...", text: $bookSearchQuery)
+                    .font(.subheadline)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 if !bookSearchQuery.isEmpty {
@@ -581,19 +740,21 @@ struct LearningCenterSheet: View {
                         bookSearchQuery = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
+                            .font(.caption)
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
             .background(Color(uiColor: .systemBackground))
 
             Divider()
 
             List {
-                if bookSearchQuery.isEmpty,
+                if !isSidebar,
+                   bookSearchQuery.isEmpty,
                    !lastBookChapterID.isEmpty,
                    let resume = chapters.first(where: { $0.id == lastBookChapterID }) {
                     Section("Continue Reading") {
@@ -617,24 +778,25 @@ struct LearningCenterSheet: View {
                 ForEach(filteredChapters, id: \.part) { group in
                     Section(group.part) {
                         ForEach(group.items) { chapter in
+                            let isSelected = isSidebar && selectedChapter?.id == chapter.id
                             Button {
                                 lastBookChapterID = chapter.id
                                 selectedChapter = chapter
                             } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 8) {
                                         Text(chapter.number == 0 ? "★" : "\(chapter.number)")
-                                            .font(.system(.caption, design: .monospaced).weight(.bold))
-                                            .frame(width: 26, height: 26)
-                                            .background(Color.accentColor.opacity(0.16))
-                                            .foregroundColor(.accentColor)
+                                            .font(.system(.caption2, design: .monospaced).weight(.bold))
+                                            .frame(width: 22, height: 22)
+                                            .background(isSelected ? Color.accentColor : Color.accentColor.opacity(0.16))
+                                            .foregroundColor(isSelected ? .white : .accentColor)
                                             .clipShape(Circle())
 
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(chapter.title)
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundColor(.primary)
-                                            if !chapter.subtitle.isEmpty {
+                                                .font(.subheadline.weight(isSelected ? .bold : .semibold))
+                                                .foregroundColor(isSelected ? .accentColor : .primary)
+                                            if !chapter.subtitle.isEmpty && !isSidebar {
                                                 Text(chapter.subtitle)
                                                     .font(.caption)
                                                     .foregroundColor(.secondary)
@@ -642,9 +804,11 @@ struct LearningCenterSheet: View {
                                             }
                                         }
                                         Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundColor(.secondary)
+                                        if !isSidebar {
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption2.weight(.semibold))
+                                                .foregroundColor(.secondary)
+                                        }
                                     }
 
                                     if let snippet = searchSnippet(in: chapter, query: bookSearchQuery) {
@@ -652,17 +816,18 @@ struct LearningCenterSheet: View {
                                             .font(.system(.caption2, design: .monospaced))
                                             .foregroundColor(.accentColor)
                                             .lineLimit(2)
-                                            .padding(.leading, 36)
+                                            .padding(.leading, 30)
                                     }
                                 }
-                                .padding(.vertical, 3)
+                                .padding(.vertical, 2)
                             }
                             .buttonStyle(.plain)
+                            .listRowBackground(isSelected ? Color.accentColor.opacity(0.12) : nil)
                         }
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .modifier(AdaptiveTOCListStyle(isSidebar: isSidebar))
         }
     }
 
@@ -681,61 +846,102 @@ struct LearningCenterSheet: View {
 
     @ViewBuilder
     private var tutorialsContentView: some View {
-        if let tutorial = selectedTutorial {
-            TutorialDetailBody(
-                tutorial: tutorial,
-                onRunCode: { code in
-                    onRunCode(code)
-                    closeSheet()
-                },
-                onStepCode: { code in
-                    labModel.loadCode(code)
-                    selectedTab = .stackLab
-                },
-                onOpenInEditor: { name, code in
-                    onOpenInEditor(name, code)
-                    closeSheet()
+        if isRegularWidth {
+            HStack(spacing: 0) {
+                if showSidebar {
+                    tutorialsListView(isSidebar: true)
+                        .frame(width: 280)
+                    Divider()
                 }
-            )
-        } else {
-            List(tutorials) { tutorial in
-                Button {
-                    selectedTutorial = tutorial
-                } label: {
-                    HStack(spacing: 12) {
-                        Text("\(tutorial.number)")
-                            .font(.system(.caption, design: .monospaced).weight(.bold))
-                            .frame(width: 26, height: 26)
-                            .background(Color.accentColor.opacity(0.16))
-                            .foregroundColor(.accentColor)
-                            .clipShape(Circle())
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(tutorial.title)
-                                .font(.headline)
-                                .foregroundColor(.primary)
-                            if !tutorial.subtitle.isEmpty {
-                                Text(tutorial.subtitle)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
+                if let tutorial = selectedTutorial ?? tutorials.first {
+                    TutorialDetailBody(
+                        tutorial: tutorial,
+                        onRunCode: { code in
+                            router.runInIDE(code)
+                        },
+                        onStepCode: { code in
+                            labModel.loadCode(code)
+                            selectedTab = .stackLab
+                        },
+                        onOpenInEditor: { name, code in
+                            router.openInIDEEditor(filename: name, code: code)
                         }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.vertical, 4)
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Spacer()
                 }
-                .buttonStyle(.plain)
             }
-            .listStyle(.insetGrouped)
+        } else {
+            if let tutorial = selectedTutorial {
+                TutorialDetailBody(
+                    tutorial: tutorial,
+                    onRunCode: { code in
+                        router.runInIDE(code)
+                    },
+                    onStepCode: { code in
+                        labModel.loadCode(code)
+                        selectedTab = .stackLab
+                    },
+                    onOpenInEditor: { name, code in
+                        router.openInIDEEditor(filename: name, code: code)
+                    }
+                )
+            } else {
+                tutorialsListView(isSidebar: false)
+            }
         }
     }
 
-    private func closeSheet() {
-        onClose()
-        dismiss()
+    private func tutorialsListView(isSidebar: Bool) -> some View {
+        List(tutorials) { tutorial in
+            let isSelected = isSidebar && selectedTutorial?.id == tutorial.id
+            Button {
+                selectedTutorial = tutorial
+            } label: {
+                HStack(spacing: 10) {
+                    Text("\(tutorial.number)")
+                        .font(.system(.caption2, design: .monospaced).weight(.bold))
+                        .frame(width: 22, height: 22)
+                        .background(isSelected ? Color.accentColor : Color.accentColor.opacity(0.16))
+                        .foregroundColor(isSelected ? .white : .accentColor)
+                        .clipShape(Circle())
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tutorial.title)
+                            .font(.subheadline.weight(isSelected ? .bold : .semibold))
+                            .foregroundColor(isSelected ? .accentColor : .primary)
+                        if !tutorial.subtitle.isEmpty && !isSidebar {
+                            Text(tutorial.subtitle)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if !isSidebar {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(isSelected ? Color.accentColor.opacity(0.12) : nil)
+        }
+        .modifier(AdaptiveTOCListStyle(isSidebar: isSidebar))
+    }
+}
+
+private struct AdaptiveTOCListStyle: ViewModifier {
+    let isSidebar: Bool
+
+    func body(content: Content) -> some View {
+        if isSidebar {
+            content.listStyle(.sidebar)
+        } else {
+            content.listStyle(.insetGrouped)
+        }
     }
 }
 
@@ -814,13 +1020,54 @@ private struct BookChapterReaderView: View {
                         Divider().padding(.top, 8)
                         chapterFooterNav(proxy: proxy)
                     }
+                    .frame(maxWidth: 860, alignment: .leading)
                     .padding(16)
+                    .frame(maxWidth: .infinity)
                 }
             }
+            .onAppear {
+                scrollToFilterMatchIfNeeded(proxy: proxy)
+            }
             .onChange(of: chapter.id) { _ in
-                proxy.scrollTo("CHAPTER_TOP", anchor: .top)
+                if !scrollToFilterMatchIfNeeded(proxy: proxy) {
+                    proxy.scrollTo("CHAPTER_TOP", anchor: .top)
+                }
+            }
+            .onChange(of: initialFilterQuery) { _ in
+                _ = scrollToFilterMatchIfNeeded(proxy: proxy)
             }
         }
+    }
+
+    @discardableResult
+    private func scrollToFilterMatchIfNeeded(proxy: ScrollViewProxy) -> Bool {
+        let q = initialFilterQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return false }
+        for block in chapter.blocks {
+            let matches: Bool
+            switch block {
+            case .heading(_, _, let text), .prose(_, let text), .listItem(_, _, _, let text):
+                matches = text.localizedCaseInsensitiveContains(q)
+            case .callout(_, _, let body):
+                matches = body.localizedCaseInsensitiveContains(q)
+            case .table(_, let headers, let rows):
+                matches = headers.contains(where: { $0.localizedCaseInsensitiveContains(q) })
+                    || rows.contains(where: { row in row.contains(where: { $0.localizedCaseInsensitiveContains(q) }) })
+            case .code(_, _, let source):
+                matches = source.localizedCaseInsensitiveContains(q)
+            case .divider:
+                matches = false
+            }
+            if matches {
+                DispatchQueue.main.async {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(block.id, anchor: .top)
+                    }
+                }
+                return true
+            }
+        }
+        return false
     }
 
     @ViewBuilder

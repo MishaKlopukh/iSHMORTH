@@ -45,13 +45,13 @@ S" Result: --" HEADER CONSTANT res-lbl
 : SET-C-F   ( -- ) 0 conv-mode ! RUN-CONV ;
 : SLIDER-CHANGED ( -- ) val-field S" " SET-TEXT RUN-CONV ;
 
-val-field  S" RUN-CONV"       FIELD-ACTION
-val-slider S" SLIDER-CHANGED" SLIDER-ACTION
+val-field  ' RUN-CONV       FIELD-ACTION
+val-slider ' SLIDER-CHANGED SLIDER-ACTION
 
 HSTACK
-    S" °C -> °F" S" SET-C-F"   BUTTON DROP
-    S" km -> mi" S" SET-KM-MI" BUTTON DROP
-    S" kg -> lb" S" SET-KG-LB" BUTTON DROP
+    S" °C -> °F" ' SET-C-F   BUTTON DROP
+    S" km -> mi" ' SET-KM-MI BUTTON DROP
+    S" kg -> lb" ' SET-KG-LB BUTTON DROP
 END
 
 RUN-CONV

@@ -117,6 +117,7 @@ All control-flow words are immediate and must be used inside colon definitions:
 An execution token (`xt`) is a direct pointer to a dictionary `word` entry:
 
 - `'` (interpret-time) and `[']` (compile-time) look up the next word and push its `xt`; `EXECUTE` runs an `xt`.
+- `:NONAME ... ;` compiles an anonymous colon definition without adding a name to the dictionary and pushes its `xt` onto the stack (ideal for callbacks and dispatch tables).
 - `IMMEDIATE` marks the latest word to execute even while compiling.
 - `[` and `]` switch between interpret state (`STATE` = `0`) and compile state (`STATE` = `1`).
 - `LITERAL` compiles the top of stack as a literal inside a definition.

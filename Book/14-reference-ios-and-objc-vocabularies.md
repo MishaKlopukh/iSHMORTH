@@ -40,9 +40,9 @@ This chapter completes Part V by documenting every word across iSHMORTH's 20 iOS
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `ON-FOREGROUND` | `( action -- )` | Registers Shmorth `action` evaluated whenever `scenePhase` becomes `.active`. |
-| `ON-BACKGROUND` | `( action -- )` | Registers Shmorth `action` evaluated whenever `scenePhase` becomes `.background`. |
-| `ON-OPEN-URL` | `( action -- )` | Registers Shmorth `action` evaluated when app opens any non-`ishmorth://run` URL. |
+| `ON-FOREGROUND` | `( xt -- )` | Registers Shmorth `xt` (`0` clears) executed whenever `scenePhase` becomes `.active`. |
+| `ON-BACKGROUND` | `( xt -- )` | Registers Shmorth `xt` (`0` clears) executed whenever `scenePhase` becomes `.background`. |
+| `ON-OPEN-URL` | `( xt -- )` | Registers Shmorth `xt` (`0` clears) executed when app opens any non-`ishmorth://run` URL. |
 | `LAST-URL` | `( -- cstr )` | Pushes full URL string most recently received by `onOpenURL`. |
 | `CLEAR` | `( -- )` | Clears all three lifecycle callbacks and resets `LAST-URL` to `""`. |
 
@@ -160,8 +160,8 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `AFTER` | `( fsec action -- id )` | Schedules one-shot `Timer` (`max(0.01, fsec)` sec) invoking `action` on `@MainActor`; pushes timer `id`. |
-| `EVERY` | `( fsec action -- id )` | Schedules repeating `Timer` (`max(0.01, fsec)` sec) invoking `action` on `@MainActor`; pushes timer `id`. |
+| `AFTER` | `( fsec xt -- id )` | Schedules one-shot `Timer` (`max(0.01, fsec)` sec) executing `xt` on `@MainActor`; pushes timer `id`. |
+| `EVERY` | `( fsec xt -- id )` | Schedules repeating `Timer` (`max(0.01, fsec)` sec) executing `xt` on `@MainActor`; pushes timer `id`. |
 | `CANCEL` | `( id -- )` | Invalidates and removes timer `id`. |
 | `CANCEL-ALL` | `( -- )` | Invalidates and clears all scheduled timers. |
 | `COUNT` | `( -- n )` | Pushes count of currently active scheduled timers. |
@@ -174,10 +174,10 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 | --- | --- | --- |
 | `SET-HEADER` | `( key val -- )` | Adds/overwrites persistent HTTP request header `key: val` for subsequent requests. |
 | `CLEAR-HEADERS` | `( -- )` | Clears all custom default HTTP headers. |
-| `GET` | `( url callbackAction -- )` | Starts async `URLSession` `GET`; stores status/body/error and evaluates `callbackAction` on `@MainActor` upon completion. |
-| `POST` | `( url body callbackAction -- )` | Starts async `POST` with UTF-8 `body` (defaults `Content-Type` to `application/json` if unset). |
-| `PUT` | `( url body callbackAction -- )` | Starts async `PUT` with UTF-8 `body`. |
-| `DELETE` | `( url callbackAction -- )` | Starts async `DELETE` request. |
+| `GET` | `( url xt -- )` | Starts async `URLSession` `GET`; stores status/body/error and executes `xt` (`0` = none) on `@MainActor` upon completion. |
+| `POST` | `( url body xt -- )` | Starts async `POST` with UTF-8 `body` (defaults `Content-Type` to `application/json` if unset) and executes `xt` on completion. |
+| `PUT` | `( url body xt -- )` | Starts async `PUT` with UTF-8 `body` and executes `xt` on completion. |
+| `DELETE` | `( url xt -- )` | Starts async `DELETE` request and executes `xt` on completion. |
 | `STATUS` | `( -- n )` | Pushes HTTP status code (`200`, `404`, ..., or `0` on transport failure) of last completed request. |
 | `BODY` | `( -- cstr )` | Pushes UTF-8 response body of last completed request. |
 | `ERROR` | `( -- cstr )` | Pushes `localizedDescription` transport error of last request (`""` if none). |
@@ -201,14 +201,14 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `OPEN` | `( callbackAction -- )` | Presents `UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)`, stores copied path, and evaluates `callbackAction`. |
+| `OPEN` | `( xt -- )` | Presents `UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)`, stores copied path, and executes `xt` (`0` = none). |
 | `LAST-PATH` | `( -- cstr )` | Pushes local file path of the last picked document. |
 
 ### `PHOTOS` — System Photo Library Picker (2 Words)
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `PICK` | `( callbackAction -- )` | Presents `PHPickerViewController` (`.images`, limit `1`), writes selected image as `0.9`-quality JPEG into `NSTemporaryDirectory()`, and evaluates `callbackAction`. |
+| `PICK` | `( xt -- )` | Presents `PHPickerViewController` (`.images`, limit `1`), writes selected image as `0.9`-quality JPEG into `NSTemporaryDirectory()`, and executes `xt` (`0` = none). |
 | `LAST-PATH` | `( -- cstr )` | Pushes temporary `.jpg` file path of the last picked photo. |
 
 ### `EVENTKIT` — Calendars & Reminders (5 Words)
@@ -297,7 +297,7 @@ All entries use `kSecClassGenericPassword` scoped to `kSecAttrService = Bundle.m
 
 | Word | Stack Effect | Low-Level Semantics |
 | --- | --- | --- |
-| `SCAN` | `( callbackAction -- )` | Presents `ShmorthCameraScannerSheet` scanning `.qr`, `.ean13`, `.ean8`, and `.code128` codes; auto-dismisses on first read, saves payload, and evaluates `callbackAction`. |
+| `SCAN` | `( xt -- )` | Presents `ShmorthCameraScannerSheet` scanning `.qr`, `.ean13`, `.ean8`, and `.code128` codes; auto-dismisses on first read, saves payload, and executes `xt` (`0` = none). |
 | `LAST-CODE` | `( -- cstr )` | Pushes most recently scanned barcode/QR string. |
 | `HIDE` | `( -- )` | Programmatically dismisses scanner sheet. |
 
@@ -378,9 +378,9 @@ Activate with `ALSO OBJC`. Retained objects are represented as `Int64` handles (
 | `DICT-KEYS` | `( dictHandle -- arrayHandle )` | Retains `dict.allKeys as NSArray` (`0` if not a dictionary). |
 | `KVC-GET` | `( handle key -- valHandle )` | Reads `obj.value(forKey: key)` on `NSObject` and retains result (`0` if `nil`). |
 | `KVC-SET` | `( handle valHandle key -- )` | Calls `obj.setValue(val, forKey: key)` on `NSObject` (**note order: `handle`, `valHandle`, `key`!**). |
-| `MAKE-BLOCK0` | `( action -- handle )` | Creates & retains an `@convention(block) () -> Void` closure dispatching `action` on `@MainActor`. |
-| `MAKE-BLOCK-STR` | `( action -- handle )` | Creates & retains an `@convention(block) (NSString?) -> Void` closure storing its argument in `LAST-ARG` and dispatching `action`. |
-| `MAKE-BLOCK-INT` | `( action -- handle )` | Creates & retains an `@convention(block) (NSInteger) -> Void` closure storing its argument in `LAST-INT` and dispatching `action`. |
+| `MAKE-BLOCK0` | `( xt -- handle )` | Creates & retains an `@convention(block) () -> Void` closure dispatching `xt` on `@MainActor`. |
+| `MAKE-BLOCK-STR` | `( xt -- handle )` | Creates & retains an `@convention(block) (NSString?) -> Void` closure storing its argument in `LAST-ARG` and dispatching `xt`. |
+| `MAKE-BLOCK-INT` | `( xt -- handle )` | Creates & retains an `@convention(block) (NSInteger) -> Void` closure storing its argument in `LAST-INT` and dispatching `xt`. |
 | `LAST-ARG` | `( -- cstr )` | Pushes string received by the most recent `MAKE-BLOCK-STR` invocation. |
 | `LAST-INT` | `( -- n )` | Pushes integer received by the most recent `MAKE-BLOCK-INT` invocation. |
 | `CALL-BLOCK0` | `( handle -- )` | Synchronously invokes a retained `() -> Void` Objective-C block handle. |
