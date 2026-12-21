@@ -4,6 +4,17 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>iSHMORTH</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.justmisha.iSHMORTH.launcher</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ishmorth</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>iSHMORTH uses your location when a Shmorth script calls the LOCATION vocabulary.</string>
 	<key>NSMotionUsageDescription</key>

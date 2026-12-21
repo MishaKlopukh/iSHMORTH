@@ -12,7 +12,15 @@ struct MyApp: App {
         WindowGroup {
             ContentView()
                 .onOpenURL { url in
-                    ShmorthLifecycleManager.shared.handleOpenURL(url)
+                    if url.scheme?.lowercased() == "ishmorth",
+                       url.host?.lowercased() == "run",
+                       let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                       let file = components.queryItems?.first(where: { $0.name == "file" })?.value,
+                       !file.isEmpty {
+                        ShmorthLaunchRouter.shared.launchStandalone(filename: file)
+                    } else {
+                        ShmorthLifecycleManager.shared.handleOpenURL(url)
+                    }
                 }
         }
         .onChange(of: scenePhase) { newPhase in

@@ -28,6 +28,7 @@ struct EditorWorkspaceView: View {
     @State private var activeMatchIndex = 0
     @State private var showTraceback = false
     @State private var pendingJump: EditorJumpRequest?
+    @State private var shortcutFileForSheet: WorkspaceFile?
     @Environment(\.openWindow) private var openWindow
 
     private var activeFile: WorkspaceFile? {
@@ -130,6 +131,9 @@ struct EditorWorkspaceView: View {
                     runStatusBar(status)
                 }
             }
+        }
+        .sheet(item: $shortcutFileForSheet) { file in
+            ShmorthHomeScreenSheet(filename: file.relativePath)
         }
         .alert("New Folder", isPresented: $showNewFolderAlert) {
             TextField("folder-name", text: $newFolderName)
@@ -467,7 +471,17 @@ struct EditorWorkspaceView: View {
                             } label: {
                                 Label("Launch in App Window", systemImage: "macwindow.badge.plus")
                             }
-                            ShareLink(item: file.url) {
+                            Button {
+                    shortcutFileForSheet = file
+                } label: {
+                    Image(systemName: "plus.app")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Add to Home Screen")
+
+                ShareLink(item: file.url) {
                                 Label("Share", systemImage: "square.and.arrow.up")
                             }
                             Button {
@@ -545,6 +559,16 @@ struct EditorWorkspaceView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityLabel("Launch in App Window")
+
+                Button {
+                    shortcutFileForSheet = file
+                } label: {
+                    Image(systemName: "plus.app")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Add to Home Screen")
 
                 ShareLink(item: file.url) {
                     Image(systemName: "square.and.arrow.up")
