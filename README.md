@@ -10,7 +10,7 @@ Start with **[Programming Shmorth & iSHMORTH (`Book/README.md`)](Book/README.md)
 - **Part II — The iSHMORTH IDE & Ecosystem:** Multi-file Explorer & tabs, live vocabulary-aware syntax highlighting, autocomplete, keyboard shortcuts, Console detents, error tracebacks & line jumping, Runtime/UI/OBJC Inspector, standalone windows, `ishmorth://` Home Screen app icons, Siri/Shortcuts App Intents, and Quick Look previews
 - **Part III — Building Complete Native iOS Apps:** Declarative & reactive SwiftUI (`UI`), 2D vector drawing (`CANVAS`), Swift Charts (`CHART`), MapKit (`MAP`), WebKit (`WEB`), `DEFAULTS`/`KEYCHAIN`/`SQLITE`, async HTTPS (`NET`), hardware sensors (`LOCATION`, `MOTION`, `AUDIO`, `SPEECH`, `STT`, `CAMERA`, `BLE`, `EVENTKIT`, `CONTACTS`), the dynamic Objective-C runtime bridge (`OBJC`), and full app walkthroughs
 - **Part IV — System Architecture & Internals:** C11 VM architecture (`shm_ctx`), indirect-threaded inner interpreter (`shm_docol`), compiled branch/loop layouts, zero-boilerplate Mach-O/ELF linker sections, the `shmucc` native object-file AOT compiler, and C11 / Swift 6 `ShmorthKit` embedding APIs
-- **Part V — Complete Low-Level Word Encyclopedia:** Exhaustive specifications for every single word across all **45 vocabularies** (`570` words total)
+- **Part V — Complete Low-Level Word Encyclopedia:** Exhaustive specifications for every single word across all **45 vocabularies** (`575` words total)
 
 ## Key Features
 

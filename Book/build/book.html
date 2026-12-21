@@ -631,8 +631,8 @@ Step-by-Step Guide: Compiling a <code>.sth</code> Module AOT with
 12: Complete Word Reference — Core (<code>FORTH</code>) &amp; Standard
 Modules</a>
 <ul>
-<li><a href="#core-vocabulary-forth-130-words" id="toc-core-vocabulary-forth-130-words">12.1 Core Vocabulary
-(<code>FORTH</code> — 130 Words)</a></li>
+<li><a href="#core-vocabulary-forth-135-words" id="toc-core-vocabulary-forth-135-words">12.1 Core Vocabulary
+(<code>FORTH</code> — 135 Words)</a></li>
 <li><a href="#vocabulary-user-ishmorth-host-vocabularies" id="toc-vocabulary-user-ishmorth-host-vocabularies">12.2
 <code>VOCABULARY</code> &amp; <code>USER</code> (iSHMORTH Host
 Vocabularies)</a></li>
@@ -793,7 +793,7 @@ native object compiler, and the C11 / Swift 6 FFI bridges.</td>
 <td><strong>Daily Reference Lookup</strong></td>
 <td>Use <strong>Chapters 12–14</strong> (or the in-app
 <strong>Dictionary</strong>) for low-level specifications and examples
-of all <strong>570 words</strong> across <strong>45
+of all <strong>575 words</strong> across <strong>45
 vocabularies</strong>.</td>
 </tr>
 </tbody>
@@ -946,7 +946,7 @@ V — Complete Low-Level Word &amp; API Reference Encyclopedia</h3>
 <li><strong>Chapter 12: Word Reference — Core (<code>FORTH</code>) &amp;
 Standard C/Shmorth Modules</strong>
 <ul>
-<li>Complete low-level dictionary entries for <code>FORTH</code> (130
+<li>Complete low-level dictionary entries for <code>FORTH</code> (135
 words), <code>VOCABULARY</code>, <code>USER</code>, <code>CONIO</code>,
 <code>FILEIO</code>, <code>FLOAT</code>, <code>STRING</code>,
 <code>ARRAY</code>, <code>BLOCK</code>, <code>DEBUG</code>,
@@ -2716,6 +2716,31 @@ Shmorth’s compiler with zero-overhead compiled floating-point literals —
 and if you run <code>ALSO DECOMP SEE CIRCLE-AREA PREVIOUS</code>, you
 will see the raw IEEE-754 64-bit integer bit-pattern baked straight into
 <code>CIRCLE-AREA</code> as a <code>(LIT)</code> cell!</p>
+<h3 id="direct-input-stream-parsing-parse-name-parse-char-char-in">Direct
+Input-Stream Parsing (<code>PARSE-NAME</code>, <code>PARSE</code>,
+<code>CHAR</code>, <code>[CHAR]</code>, <code>&gt;IN</code>)</h3>
+<p>For full Forth-style syntax expansion—defining new words that read
+arbitrary tokens or custom-delimited text directly from the input
+buffer—<code>FORTH</code> also provides five input-stream
+primitives:</p>
+<ul>
+<li><code>PARSE-NAME ( -- cstr | 0 )</code>: Reads the next
+whitespace-delimited token into a ring-buffered C string (or
+<code>0</code> at EOF).</li>
+<li><code>PARSE ( char -- cstr )</code>: Scans the input stream up to
+<code>char</code> and returns a ring-buffered C string.</li>
+<li><code>CHAR ( &quot;name&quot; -- c )</code> /
+<code>[CHAR] ( &quot;name&quot; -- )</code> (<code>IMM</code>): Pushes (at
+interpret time) or compiles (at compile time) the ASCII byte of the
+first character of the next token.</li>
+<li><code>&gt;IN ( -- addr )</code>: Pushes the address of the VM’s
+<code>const char *</code> input stream pointer
+(<code>c-&gt;in</code>).</li>
+</ul>
+<pre class="forth"><code>: GREET-NAME ( &quot;name&quot; -- )
+    PARSE-NAME ?DUP IF .&quot; Hello, &quot; TYPE .&quot; !&quot; CR THEN ;
+
+GREET-NAME Shmorth</code></pre>
 <hr />
 <h2 id="dictionary-reflection-latest-body-name-doc-link-flags-forget">4.4
 Dictionary Reflection (<code>LATEST</code>, <code>&gt;BODY</code>,
@@ -5146,9 +5171,9 @@ session, Stack Lab’s stepper VM, Headless Shortcut VMs, and
 the same process.</p>
 <h3 id="unified-64-bit-scalar-representation">Unified 64-Bit Scalar
 Representation</h3>
-<div class="sourceCode" id="cb64"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">int64_t</span>  cell<span class="op">;</span>   <span class="co">/* Signed 64-bit stack &amp; heap unit */</span></span>
-<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">uint64_t</span> ucell<span class="op">;</span>  <span class="co">/* Unsigned 64-bit for logical shifts */</span></span>
-<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">double</span>   real<span class="op">;</span>   <span class="co">/* 64-bit IEEE-754 float (bit-cast via union into cell) */</span></span></code></pre></div>
+<div class="sourceCode" id="cb65"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">int64_t</span>  cell<span class="op">;</span>   <span class="co">/* Signed 64-bit stack &amp; heap unit */</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">uint64_t</span> ucell<span class="op">;</span>  <span class="co">/* Unsigned 64-bit for logical shifts */</span></span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">double</span>   real<span class="op">;</span>   <span class="co">/* 64-bit IEEE-754 float (bit-cast via union into cell) */</span></span></code></pre></div>
 <p>Because
 <code>sizeof(cell) == sizeof(real) == sizeof(void *) == 8</code> on
 64-bit architectures (arm64 and x86_64), integers, C pointers
@@ -5249,14 +5274,14 @@ NUL-terminated source cursor <code>in</code>, and output stream
 Dictionary Layout &amp; Indirect-Threaded Inner Interpreter</h2>
 <h3 id="struct-word-layout-48-bytes-6-cells-on-64-bit"><code>struct word</code>
 Layout (<code>48 bytes</code> = <code>6 cells</code> on 64-bit)</h3>
-<div class="sourceCode" id="cb65"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> word <span class="op">{</span></span>
-<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>    word       <span class="op">*</span>next<span class="op">;</span>   <span class="co">/* Offset 0:  Next older word in vocabulary linked list */</span></span>
-<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>name<span class="op">;</span>   <span class="co">/* Offset 8:  Heap-duplicated ASCII/UTF-8 word name */</span></span>
-<span id="cb65-4"><a href="#cb65-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>doc<span class="op">;</span>    <span class="co">/* Offset 16: Optional docstring (DOC&quot; ...&quot; or C literal) */</span></span>
-<span id="cb65-5"><a href="#cb65-5" aria-hidden="true" tabindex="-1"></a>    code_fn     code<span class="op">;</span>   <span class="co">/* Offset 24: void (*code)(shm_ctx *c) C handler */</span></span>
-<span id="cb65-6"><a href="#cb65-6" aria-hidden="true" tabindex="-1"></a>    cell       <span class="op">*</span>body<span class="op">;</span>   <span class="co">/* Offset 32: Threaded code or data field pointer */</span></span>
-<span id="cb65-7"><a href="#cb65-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">uint8_t</span>     flags<span class="op">;</span>  <span class="co">/* Offset 40: F_IMM(1) | F_HIDDEN(2) | F_USED(4) | F_COMPILED(8) */</span></span>
-<span id="cb65-8"><a href="#cb65-8" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<div class="sourceCode" id="cb66"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> word <span class="op">{</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>    word       <span class="op">*</span>next<span class="op">;</span>   <span class="co">/* Offset 0:  Next older word in vocabulary linked list */</span></span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>name<span class="op">;</span>   <span class="co">/* Offset 8:  Heap-duplicated ASCII/UTF-8 word name */</span></span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>doc<span class="op">;</span>    <span class="co">/* Offset 16: Optional docstring (DOC&quot; ...&quot; or C literal) */</span></span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a>    code_fn     code<span class="op">;</span>   <span class="co">/* Offset 24: void (*code)(shm_ctx *c) C handler */</span></span>
+<span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a>    cell       <span class="op">*</span>body<span class="op">;</span>   <span class="co">/* Offset 32: Threaded code or data field pointer */</span></span>
+<span id="cb66-7"><a href="#cb66-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">uint8_t</span>     flags<span class="op">;</span>  <span class="co">/* Offset 40: F_IMM(1) | F_HIDDEN(2) | F_USED(4) | F_COMPILED(8) */</span></span>
+<span id="cb66-8"><a href="#cb66-8" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
 <p>When <code>alloc_word</code> allocates a word on the heap, it
 reserves <code>ceil(sizeof(word) / 8)</code> (<code>6</code>) cells at
 <code>c-&gt;hp</code>, advances <code>c-&gt;hp</code>, and sets
@@ -5885,36 +5910,36 @@ executes <code>(word *)xt</code>, and captures all
 Step-by-Step Guide: Adding a New Swift / iOS Bridge to iSHMORTH</h2>
 <p>Suppose you want to expose <code>UIScreen.main.brightness</code> as a
 new <strong><code>BRIGHTNESS</code></strong> vocabulary in iSHMORTH:</p>
-<div class="sourceCode" id="cb67"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">Shmorth</span></span>
-<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">UIKit</span></span>
-<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a><span class="at">@MainActor</span></span>
-<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">registerBrightnessPrimitives</span><span class="op">(</span><span class="va">on</span> <span class="va">vm</span><span class="op">:</span> <span class="dt">ShmorthVM</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. Register switching word inside VOCABULARY namespace so FORTH stays clean</span></span>
-<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">saved</span> <span class="op">=</span> vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current</span>
-<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current <span class="op">=</span> <span class="kw">nil</span></span>
-<span id="cb67-9"><a href="#cb67-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">vocabVoc</span> <span class="op">=</span> vm<span class="op">.</span>vocab<span class="op">(</span>named<span class="op">:</span> <span class="st">&quot;VOCABULARY&quot;</span><span class="op">)</span></span>
-<span id="cb67-10"><a href="#cb67-10" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current <span class="op">=</span> vocabVoc<span class="op">?.</span>raw <span class="op">??</span> saved</span>
-<span id="cb67-11"><a href="#cb67-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">brOpt</span> <span class="op">=</span> vm<span class="op">.</span>vocab<span class="op">(</span>named<span class="op">:</span> <span class="st">&quot;BRIGHTNESS&quot;</span><span class="op">)</span></span>
-<span id="cb67-12"><a href="#cb67-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">let</span> <span class="va">head</span> <span class="op">=</span> vocabVoc<span class="op">?.</span>raw<span class="op">.</span>pointee<span class="op">.</span>head<span class="op">,</span> head<span class="op">.</span>pointee<span class="op">.</span>doc <span class="op">==</span> <span class="kw">nil</span> <span class="op">{</span></span>
-<span id="cb67-13"><a href="#cb67-13" aria-hidden="true" tabindex="-1"></a>        head<span class="op">.</span>pointee<span class="op">.</span>doc <span class="op">=</span> UnsafePointer<span class="op">(</span>strdup<span class="op">(</span><span class="st">&quot;( -- ) Screen brightness controls&quot;</span><span class="op">))</span></span>
-<span id="cb67-14"><a href="#cb67-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb67-15"><a href="#cb67-15" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current <span class="op">=</span> saved</span>
-<span id="cb67-16"><a href="#cb67-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">guard</span> <span class="kw">let</span> <span class="va">br</span> <span class="op">=</span> brOpt <span class="cf">else</span> <span class="op">{</span> <span class="kw">return</span> <span class="op">}</span></span>
-<span id="cb67-17"><a href="#cb67-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb67-18"><a href="#cb67-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. Define typed primitives with stack-effect docstrings!</span></span>
-<span id="cb67-19"><a href="#cb67-19" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>define<span class="op">(</span><span class="st">&quot;GET&quot;</span><span class="op">,</span> doc<span class="op">:</span> <span class="st">&quot;( -- f ) Current screen brightness 0.0..1.0&quot;</span><span class="op">,</span> <span class="cf">in</span><span class="op">:</span> br<span class="op">)</span> <span class="op">{</span> vm <span class="cf">in</span></span>
-<span id="cb67-20"><a href="#cb67-20" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="va">val</span> <span class="op">=</span> MainActor<span class="op">.</span>assumeIsolated <span class="op">{</span> Double<span class="op">(</span>UIScreen<span class="op">.</span>main<span class="op">.</span>brightness<span class="op">)</span> <span class="op">}</span></span>
-<span id="cb67-21"><a href="#cb67-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> vm<span class="op">.</span>push<span class="op">(</span>real<span class="op">:</span> val<span class="op">)</span></span>
-<span id="cb67-22"><a href="#cb67-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb67-23"><a href="#cb67-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb67-24"><a href="#cb67-24" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>define<span class="op">(</span><span class="st">&quot;SET&quot;</span><span class="op">,</span> doc<span class="op">:</span> <span class="st">&quot;( f -- ) Set screen brightness 0.0..1.0&quot;</span><span class="op">,</span> <span class="cf">in</span><span class="op">:</span> br<span class="op">)</span> <span class="op">{</span> vm <span class="cf">in</span></span>
-<span id="cb67-25"><a href="#cb67-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="va">val</span> <span class="op">=</span> <span class="cf">try</span> vm<span class="op">.</span>popReal<span class="op">()</span></span>
-<span id="cb67-26"><a href="#cb67-26" aria-hidden="true" tabindex="-1"></a>        MainActor<span class="op">.</span>assumeIsolated <span class="op">{</span></span>
-<span id="cb67-27"><a href="#cb67-27" aria-hidden="true" tabindex="-1"></a>            UIScreen<span class="op">.</span>main<span class="op">.</span>brightness <span class="op">=</span> CGFloat<span class="op">(</span>max<span class="op">(</span><span class="fl">0.0</span><span class="op">,</span> min<span class="op">(</span><span class="fl">1.0</span><span class="op">,</span> val<span class="op">)))</span></span>
-<span id="cb67-28"><a href="#cb67-28" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
-<span id="cb67-29"><a href="#cb67-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb67-30"><a href="#cb67-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb68"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">Shmorth</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">UIKit</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a><span class="at">@MainActor</span></span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">registerBrightnessPrimitives</span><span class="op">(</span><span class="va">on</span> <span class="va">vm</span><span class="op">:</span> <span class="dt">ShmorthVM</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb68-6"><a href="#cb68-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. Register switching word inside VOCABULARY namespace so FORTH stays clean</span></span>
+<span id="cb68-7"><a href="#cb68-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">saved</span> <span class="op">=</span> vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current</span>
+<span id="cb68-8"><a href="#cb68-8" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current <span class="op">=</span> <span class="kw">nil</span></span>
+<span id="cb68-9"><a href="#cb68-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">vocabVoc</span> <span class="op">=</span> vm<span class="op">.</span>vocab<span class="op">(</span>named<span class="op">:</span> <span class="st">&quot;VOCABULARY&quot;</span><span class="op">)</span></span>
+<span id="cb68-10"><a href="#cb68-10" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current <span class="op">=</span> vocabVoc<span class="op">?.</span>raw <span class="op">??</span> saved</span>
+<span id="cb68-11"><a href="#cb68-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">brOpt</span> <span class="op">=</span> vm<span class="op">.</span>vocab<span class="op">(</span>named<span class="op">:</span> <span class="st">&quot;BRIGHTNESS&quot;</span><span class="op">)</span></span>
+<span id="cb68-12"><a href="#cb68-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">let</span> <span class="va">head</span> <span class="op">=</span> vocabVoc<span class="op">?.</span>raw<span class="op">.</span>pointee<span class="op">.</span>head<span class="op">,</span> head<span class="op">.</span>pointee<span class="op">.</span>doc <span class="op">==</span> <span class="kw">nil</span> <span class="op">{</span></span>
+<span id="cb68-13"><a href="#cb68-13" aria-hidden="true" tabindex="-1"></a>        head<span class="op">.</span>pointee<span class="op">.</span>doc <span class="op">=</span> UnsafePointer<span class="op">(</span>strdup<span class="op">(</span><span class="st">&quot;( -- ) Screen brightness controls&quot;</span><span class="op">))</span></span>
+<span id="cb68-14"><a href="#cb68-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb68-15"><a href="#cb68-15" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>rawContext<span class="op">.</span>pointee<span class="op">.</span>current <span class="op">=</span> saved</span>
+<span id="cb68-16"><a href="#cb68-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">guard</span> <span class="kw">let</span> <span class="va">br</span> <span class="op">=</span> brOpt <span class="cf">else</span> <span class="op">{</span> <span class="kw">return</span> <span class="op">}</span></span>
+<span id="cb68-17"><a href="#cb68-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb68-18"><a href="#cb68-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. Define typed primitives with stack-effect docstrings!</span></span>
+<span id="cb68-19"><a href="#cb68-19" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>define<span class="op">(</span><span class="st">&quot;GET&quot;</span><span class="op">,</span> doc<span class="op">:</span> <span class="st">&quot;( -- f ) Current screen brightness 0.0..1.0&quot;</span><span class="op">,</span> <span class="cf">in</span><span class="op">:</span> br<span class="op">)</span> <span class="op">{</span> vm <span class="cf">in</span></span>
+<span id="cb68-20"><a href="#cb68-20" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="va">val</span> <span class="op">=</span> MainActor<span class="op">.</span>assumeIsolated <span class="op">{</span> Double<span class="op">(</span>UIScreen<span class="op">.</span>main<span class="op">.</span>brightness<span class="op">)</span> <span class="op">}</span></span>
+<span id="cb68-21"><a href="#cb68-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> vm<span class="op">.</span>push<span class="op">(</span>real<span class="op">:</span> val<span class="op">)</span></span>
+<span id="cb68-22"><a href="#cb68-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb68-23"><a href="#cb68-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb68-24"><a href="#cb68-24" aria-hidden="true" tabindex="-1"></a>    vm<span class="op">.</span>define<span class="op">(</span><span class="st">&quot;SET&quot;</span><span class="op">,</span> doc<span class="op">:</span> <span class="st">&quot;( f -- ) Set screen brightness 0.0..1.0&quot;</span><span class="op">,</span> <span class="cf">in</span><span class="op">:</span> br<span class="op">)</span> <span class="op">{</span> vm <span class="cf">in</span></span>
+<span id="cb68-25"><a href="#cb68-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="va">val</span> <span class="op">=</span> <span class="cf">try</span> vm<span class="op">.</span>popReal<span class="op">()</span></span>
+<span id="cb68-26"><a href="#cb68-26" aria-hidden="true" tabindex="-1"></a>        MainActor<span class="op">.</span>assumeIsolated <span class="op">{</span></span>
+<span id="cb68-27"><a href="#cb68-27" aria-hidden="true" tabindex="-1"></a>            UIScreen<span class="op">.</span>main<span class="op">.</span>brightness <span class="op">=</span> CGFloat<span class="op">(</span>max<span class="op">(</span><span class="fl">0.0</span><span class="op">,</span> min<span class="op">(</span><span class="fl">1.0</span><span class="op">,</span> val<span class="op">)))</span></span>
+<span id="cb68-28"><a href="#cb68-28" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb68-29"><a href="#cb68-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb68-30"><a href="#cb68-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Call <code>registerBrightnessPrimitives(on: newVM)</code> inside
 <code>ShmorthSession.createVM()</code>, and your new vocabulary
 immediately gets: - Full <strong>Dictionary</strong> search &amp; visual
@@ -5942,8 +5967,8 @@ in <code>shmorth/Makefile</code> (which invokes
 <code>./build/shmucc src/shmodules/stats.sth shm_stats build/shmodules/stats.o</code>).</p></li>
 <li><p>Declare and register <code>shm_stats</code> in
 <code>shmain.c</code> (and <code>shm_bridge.c</code> if desired):</p>
-<div class="sourceCode" id="cb69"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>SHM_SEC_BOUNDS<span class="op">(</span>shm_stats<span class="op">,</span> stats_start<span class="op">,</span> stats_end<span class="op">);</span></span>
-<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>shm_reg_range<span class="op">(</span>c<span class="op">,</span> shm_vocab<span class="op">(</span>c<span class="op">,</span> <span class="st">&quot;STATS&quot;</span><span class="op">),</span> stats_start<span class="op">,</span> stats_end<span class="op">);</span></span></code></pre></div></li>
+<div class="sourceCode" id="cb70"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>SHM_SEC_BOUNDS<span class="op">(</span>shm_stats<span class="op">,</span> stats_start<span class="op">,</span> stats_end<span class="op">);</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>shm_reg_range<span class="op">(</span>c<span class="op">,</span> shm_vocab<span class="op">(</span>c<span class="op">,</span> <span class="st">&quot;STATS&quot;</span><span class="op">),</span> stats_start<span class="op">,</span> stats_end<span class="op">);</span></span></code></pre></div></li>
 </ol>
 <hr />
 <h1 id="chapter-12-complete-word-reference-core-forth-standard-modules">Chapter
@@ -5957,18 +5982,18 @@ SYSTEM, and DL</p>
 </blockquote>
 <p>This chapter documents every primitive and compiled word in the
 Shmorth core (<code>shm_core</code>, registered in <code>FORTH</code>)
-and all 18 standard C and Shmorth modules (<code>280</code> words total,
+and all 18 standard C and Shmorth modules (<code>285</code> words total,
 plus the <code>VOCABULARY</code> and <code>USER</code> namespaces).
 Every entry specifies the exact stack effect, flags (<code>IMM</code> =
 <code>F_IMM</code>, <code>Compile-only</code> = raises
 <code>ERR_COMPILE_ONLY</code> when <code>STATE == 0</code>), low-level C
 semantics, error conditions, and usage examples.</p>
 <hr />
-<h2 id="core-vocabulary-forth-130-words">12.1 Core Vocabulary
-(<code>FORTH</code> — 130 Words)</h2>
+<h2 id="core-vocabulary-forth-135-words">12.1 Core Vocabulary
+(<code>FORTH</code> — 135 Words)</h2>
 <p><code>FORTH</code> is always the root vocabulary
 (<code>c-&gt;vocabs</code>) and sits at the bottom of the default search
-order so its 130 primitives are available everywhere without
+order so its 135 primitives are available everywhere without
 <code>ALSO</code>.</p>
 <h3 id="a.-data-stack-manipulation-19-words">A. Data Stack Manipulation
 (19 Words)</h3>
@@ -6535,8 +6560,9 @@ allocations).</td>
 </tr>
 </tbody>
 </table>
-<h3 id="f.-defining-words-execution-tokens-metaprogramming-20-words">F.
-Defining Words, Execution Tokens &amp; Metaprogramming (20 Words)</h3>
+<h3 id="f.-defining-words-execution-tokens-input-stream-metaprogramming-25-words">F.
+Defining Words, Execution Tokens &amp; Input-Stream Metaprogramming (25
+Words)</h3>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6709,6 +6735,43 @@ is <code>F_IMM</code>.</td>
 <td>—</td>
 <td>Pops NUL-terminated <code>cstr</code> and evaluates it via
 <code>shm_eval(c, s)</code>.</td>
+</tr>
+<tr>
+<td><code>PARSE-NAME</code></td>
+<td><code>( -- cstr \| 0 )</code></td>
+<td>—</td>
+<td>Calls <code>shm_next_tok(c)</code> and returns a ring-buffered
+<code>cstr</code> (or <code>0</code> at EOF).</td>
+</tr>
+<tr>
+<td><code>PARSE</code></td>
+<td><code>( char -- cstr )</code></td>
+<td>—</td>
+<td>Pops delimiter <code>char</code> and returns
+<code>shm_scan(c, char)</code> (ring-buffered <code>cstr</code>).</td>
+</tr>
+<tr>
+<td><code>CHAR</code></td>
+<td><code>( &quot;name&quot; -- c )</code></td>
+<td>—</td>
+<td>Parses <code>name</code> (<code>ERR_SYNTAX</code> on EOF) and pushes
+<code>(cell)(unsigned char)tok[0]</code>.</td>
+</tr>
+<tr>
+<td><code>[CHAR]</code></td>
+<td><code>( &quot;name&quot; -- )</code> <em>(runtime:
+<code>( -- c )</code>)</em></td>
+<td><code>IMM</code></td>
+<td>Compile-only (<code>ERR_COMPILE_ONLY</code>). Parses
+<code>name</code> and emits <code>(LIT)</code> +
+<code>(unsigned char)tok[0]</code>.</td>
+</tr>
+<tr>
+<td><code>&gt;IN</code></td>
+<td><code>( -- addr )</code></td>
+<td>—</td>
+<td>Pushes <code>(cell)&amp;c-&gt;in</code>, the address of the VM’s
+<code>const char *</code> input stream pointer.</td>
 </tr>
 </tbody>
 </table>

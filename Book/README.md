@@ -18,7 +18,7 @@ Depending on your background, choose the reading path that fits your goals:
 | **Forth / Postfix Veteran** | Skim **Chapters 3–4** for Shmorth's C-string ring buffer, bit-cast 64-bit floats, and dynamic search-order stack; then dive into **Chapters 5–11**. |
 | **iOS App Creator** | Read **Chapters 1–3** for stack fluency, **Chapter 5** for the IDE & Home Screen app launcher, and **Chapters 6–9** to build multi-screen SwiftUI, SQLite, sensor, and Objective-C powered apps. |
 | **Systems / Compiler / VM Engineer** | Jump to **Chapters 10–11** for indirect-threaded code, zero-boilerplate Mach-O/ELF linker sections, the `shmucc` native object compiler, and the C11 / Swift 6 FFI bridges. |
-| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **570 words** across **45 vocabularies**. |
+| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **575 words** across **45 vocabularies**. |
 
 ---
 
@@ -56,7 +56,7 @@ Depending on your background, choose the reading path that fits your goals:
 
 ### Part V — Complete Low-Level Word & API Reference Encyclopedia
 12. **[Chapter 12: Word Reference — Core (`FORTH`) & Standard C/Shmorth Modules](12-reference-core-and-std-modules.md)**
-    - Complete low-level dictionary entries for `FORTH` (130 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
+    - Complete low-level dictionary entries for `FORTH` (135 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
 13. **[Chapter 13: Word Reference — `UI`, `CANVAS`, `CHART`, `MAP` & `WEB`](13-reference-ui-and-visual-vocabularies.md)**
     - Complete low-level dictionary entries for all 73 `UI` words, 10 `CANVAS` words, 6 `CHART` words, 6 `MAP` words, and 7 `WEB` words, plus color & shape specifications.
 14. **[Chapter 14: Word Reference — iOS System, Storage, Sensors, Hardware & `OBJC`](14-reference-ios-and-objc-vocabularies.md)**

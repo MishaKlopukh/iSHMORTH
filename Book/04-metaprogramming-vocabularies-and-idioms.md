@@ -179,6 +179,22 @@ PREVIOUS PREVIOUS
 
 Take a moment to appreciate those 10 lines! You just extended Shmorth's compiler with zero-overhead compiled floating-point literals — and if you run `ALSO DECOMP SEE CIRCLE-AREA PREVIOUS`, you will see the raw IEEE-754 64-bit integer bit-pattern baked straight into `CIRCLE-AREA` as a `(LIT)` cell!
 
+### Direct Input-Stream Parsing (`PARSE-NAME`, `PARSE`, `CHAR`, `[CHAR]`, `>IN`)
+
+For full Forth-style syntax expansion—defining new words that read arbitrary tokens or custom-delimited text directly from the input buffer—`FORTH` also provides five input-stream primitives:
+
+- `PARSE-NAME ( -- cstr | 0 )`: Reads the next whitespace-delimited token into a ring-buffered C string (or `0` at EOF).
+- `PARSE ( char -- cstr )`: Scans the input stream up to `char` and returns a ring-buffered C string.
+- `CHAR ( "name" -- c )` / `[CHAR] ( "name" -- )` (`IMM`): Pushes (at interpret time) or compiles (at compile time) the ASCII byte of the first character of the next token.
+- `>IN ( -- addr )`: Pushes the address of the VM's `const char *` input stream pointer (`c->in`).
+
+```forth
+: GREET-NAME ( "name" -- )
+    PARSE-NAME ?DUP IF ." Hello, " TYPE ." !" CR THEN ;
+
+GREET-NAME Shmorth
+```
+
 ---
 
 ## 4.4 Dictionary Reflection (`LATEST`, `>BODY`, `>NAME`, `>DOC`, `>LINK`, `>FLAGS`, `FORGET`)

@@ -24,7 +24,7 @@ Depending on your background, choose the reading path that fits your goals:
 | **Forth / Postfix Veteran** | Skim **Chapters 3–4** for Shmorth's C-string ring buffer, bit-cast 64-bit floats, and dynamic search-order stack; then dive into **Chapters 5–11**. |
 | **iOS App Creator** | Read **Chapters 1–3** for stack fluency, **Chapter 5** for the IDE & Home Screen app launcher, and **Chapters 6–9** to build multi-screen SwiftUI, SQLite, sensor, and Objective-C powered apps. |
 | **Systems / Compiler / VM Engineer** | Jump to **Chapters 10–11** for indirect-threaded code, zero-boilerplate Mach-O/ELF linker sections, the `shmucc` native object compiler, and the C11 / Swift 6 FFI bridges. |
-| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **570 words** across **45 vocabularies**. |
+| **Daily Reference Lookup** | Use **Chapters 12–14** (or the in-app **Dictionary**) for low-level specifications and examples of all **575 words** across **45 vocabularies**. |
 
 ---
 
@@ -62,7 +62,7 @@ Depending on your background, choose the reading path that fits your goals:
 
 ### Part V — Complete Low-Level Word & API Reference Encyclopedia
 12. **Chapter 12: Word Reference — Core (`FORTH`) & Standard C/Shmorth Modules**
-    - Complete low-level dictionary entries for `FORTH` (130 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
+    - Complete low-level dictionary entries for `FORTH` (135 words), `VOCABULARY`, `USER`, `CONIO`, `FILEIO`, `FLOAT`, `STRING`, `ARRAY`, `BLOCK`, `DEBUG`, `DECOMP`, `THREADS`, `ASYNC`, `TIMER` (C), `RAND`, `REGEX`, `NET` (C), `HTTP`, `JSON`, `SYSTEM` (CLI), and `DL` (CLI).
 13. **Chapter 13: Word Reference — `UI`, `CANVAS`, `CHART`, `MAP` & `WEB`**
     - Complete low-level dictionary entries for all 73 `UI` words, 10 `CANVAS` words, 6 `CHART` words, 6 `MAP` words, and 7 `WEB` words, plus color & shape specifications.
 14. **Chapter 14: Word Reference — iOS System, Storage, Sensors, Hardware & `OBJC`**
@@ -1192,6 +1192,22 @@ PREVIOUS PREVIOUS
 ```
 
 Take a moment to appreciate those 10 lines! You just extended Shmorth's compiler with zero-overhead compiled floating-point literals — and if you run `ALSO DECOMP SEE CIRCLE-AREA PREVIOUS`, you will see the raw IEEE-754 64-bit integer bit-pattern baked straight into `CIRCLE-AREA` as a `(LIT)` cell!
+
+### Direct Input-Stream Parsing (`PARSE-NAME`, `PARSE`, `CHAR`, `[CHAR]`, `>IN`)
+
+For full Forth-style syntax expansion—defining new words that read arbitrary tokens or custom-delimited text directly from the input buffer—`FORTH` also provides five input-stream primitives:
+
+- `PARSE-NAME ( -- cstr | 0 )`: Reads the next whitespace-delimited token into a ring-buffered C string (or `0` at EOF).
+- `PARSE ( char -- cstr )`: Scans the input stream up to `char` and returns a ring-buffered C string.
+- `CHAR ( "name" -- c )` / `[CHAR] ( "name" -- )` (`IMM`): Pushes (at interpret time) or compiles (at compile time) the ASCII byte of the first character of the next token.
+- `>IN ( -- addr )`: Pushes the address of the VM's `const char *` input stream pointer (`c->in`).
+
+```forth
+: GREET-NAME ( "name" -- )
+    PARSE-NAME ?DUP IF ." Hello, " TYPE ." !" CR THEN ;
+
+GREET-NAME Shmorth
+```
 
 ---
 
@@ -2648,13 +2664,13 @@ To compile a pure Shmorth module `shmorth/src/shmodules/stats.sth` into a native
 # Chapter 12: Complete Word Reference — Core (`FORTH`) & Standard Modules
 > Part V: Low-Level Word Encyclopedia — Every word in FORTH, VOCABULARY, USER, CONIO, FILEIO, FLOAT, STRING, ARRAY, BLOCK, DEBUG, DECOMP, THREADS, ASYNC, TIMER (C), RAND, REGEX, NET (C), HTTP, JSON, SYSTEM, and DL
 
-This chapter documents every primitive and compiled word in the Shmorth core (`shm_core`, registered in `FORTH`) and all 18 standard C and Shmorth modules (`280` words total, plus the `VOCABULARY` and `USER` namespaces). Every entry specifies the exact stack effect, flags (`IMM` = `F_IMM`, `Compile-only` = raises `ERR_COMPILE_ONLY` when `STATE == 0`), low-level C semantics, error conditions, and usage examples.
+This chapter documents every primitive and compiled word in the Shmorth core (`shm_core`, registered in `FORTH`) and all 18 standard C and Shmorth modules (`285` words total, plus the `VOCABULARY` and `USER` namespaces). Every entry specifies the exact stack effect, flags (`IMM` = `F_IMM`, `Compile-only` = raises `ERR_COMPILE_ONLY` when `STATE == 0`), low-level C semantics, error conditions, and usage examples.
 
 ---
 
-## 12.1 Core Vocabulary (`FORTH` — 130 Words)
+## 12.1 Core Vocabulary (`FORTH` — 135 Words)
 
-`FORTH` is always the root vocabulary (`c->vocabs`) and sits at the bottom of the default search order so its 130 primitives are available everywhere without `ALSO`.
+`FORTH` is always the root vocabulary (`c->vocabs`) and sits at the bottom of the default search order so its 135 primitives are available everywhere without `ALSO`.
 
 ### A. Data Stack Manipulation (19 Words)
 
@@ -2750,7 +2766,7 @@ This chapter documents every primitive and compiled word in the Shmorth core (`s
 | `,` | `( x -- )` | — | Appends 64-bit cell `x` at `c->hp++` (`ERR_HEAP_OVER` if full). |
 | `C,` | `( c -- )` | — | Writes 1 byte `(unsigned char)c` at `c->hp` and advances `c->hp` by **1 byte** (if using `C,`, align `c->hp` before subsequent cell allocations). |
 
-### F. Defining Words, Execution Tokens & Metaprogramming (20 Words)
+### F. Defining Words, Execution Tokens & Input-Stream Metaprogramming (25 Words)
 
 | Word | Stack Effect | Flags | Low-Level Semantics |
 | --- | --- | --- | --- |
@@ -2774,6 +2790,11 @@ This chapter documents every primitive and compiled word in the Shmorth core (`s
 | `COMPILE` | `( "name" -- )` | `IMM` | Compile-only. Parses `name` and compiles `(cell)w` into the current definition even if `w` is `F_IMM`. |
 | `[COMPILE]` | `( "name" -- )` | `IMM` | Compile-only. Exact alias for `COMPILE` in Shmorth. |
 | `EVALUATE` | `( cstr -- )` | — | Pops NUL-terminated `cstr` and evaluates it via `shm_eval(c, s)`. |
+| `PARSE-NAME` | `( -- cstr \| 0 )` | — | Calls `shm_next_tok(c)` and returns a ring-buffered `cstr` (or `0` at EOF). |
+| `PARSE` | `( char -- cstr )` | — | Pops delimiter `char` and returns `shm_scan(c, char)` (ring-buffered `cstr`). |
+| `CHAR` | `( "name" -- c )` | — | Parses `name` (`ERR_SYNTAX` on EOF) and pushes `(cell)(unsigned char)tok[0]`. |
+| `[CHAR]` | `( "name" -- )` *(runtime: `( -- c )`)* | `IMM` | Compile-only (`ERR_COMPILE_ONLY`). Parses `name` and emits `(LIT)` + `(unsigned char)tok[0]`. |
+| `>IN` | `( -- addr )` | — | Pushes `(cell)&c->in`, the address of the VM's `const char *` input stream pointer. |
 
 ### G. Dictionary Reflection & Management (8 Words)
 

@@ -122,6 +122,7 @@ An execution token (`xt`) is a direct pointer to a dictionary `word` entry:
 - `[` and `]` switch between interpret state (`STATE` = `0`) and compile state (`STATE` = `1`).
 - `LITERAL` compiles the top of stack as a literal inside a definition.
 - `COMPILE` and `[COMPILE]` compile the next word (including immediate words).
+- **Input stream & syntax expansion:** `PARSE-NAME ( -- cstr | 0 )` parses the next whitespace-delimited token, `PARSE ( char -- cstr )` scans up to a delimiter character, `CHAR` / `[CHAR]` push or compile the first character of the next token, and `>IN ( -- addr )` pushes the address of the input stream pointer.
 - Header inspection words: `>BODY`, `>NAME`, `>DOC`, `>LINK`, `>FLAGS` (`F_IMM=1`, `F_HIDDEN=2`, `F_USED=4`), `FIND`, and `FORGET`.
 
 ```forth
